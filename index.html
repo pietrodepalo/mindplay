@@ -26,6 +26,14 @@
   font-display:swap;
   src:url('patrick-hand-latin.woff2') format('woff2');
 }
+/* la calligrafia vera di Pietro, fatta dalla foto del suo alfabeto */
+@font-face{
+  font-family:'Pietro Handwriting';
+  font-style:normal;
+  font-weight:400;
+  font-display:swap;
+  src:url('pietro-handwriting.woff2') format('woff2');
+}
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;background:#0b0b12;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow:hidden;touch-action:manipulation}
 .screen{display:none;height:100%;flex-direction:column}
@@ -51,6 +59,7 @@ input[type=number]{font-variant-numeric:tabular-nums}
 .fontpick button.on{border-color:#5b5bd6;background:#23234a}
 .fontpick .ex-call{font-family:'Caveat',cursive;font-size:26px;font-weight:700;line-height:1}
 .fontpick .ex-print{font-family:'Patrick Hand',cursive;font-size:20px;font-weight:400;letter-spacing:1px}
+.fontpick .ex-mine{font-family:'Pietro Handwriting',cursive;font-size:24px;font-weight:400;line-height:1}
 .bigbtn{
   width:100%;margin-top:26px;padding:17px;border:none;border-radius:14px;
   background:#2e5bff;color:#fff;font-size:19px;font-weight:700;cursor:pointer;
@@ -98,6 +107,7 @@ input[type=number]{font-variant-numeric:tabular-nums}
   user-select:none;
 }
 #reveal.print{font-family:'Patrick Hand',cursive;font-weight:400;letter-spacing:.5px}
+#reveal.mine{font-family:'Pietro Handwriting',cursive;font-weight:400}
 #reveal.visible{opacity:1}
 
 /* ---- barra per andare avanti/indietro nel video ---- */
@@ -130,7 +140,8 @@ input[type=number]{font-variant-numeric:tabular-nums}
 
   <label>Come appare scritta sul foglio</label>
   <div class="fontpick">
-    <button type="button" id="fontHand" class="on"><span class="ex-call">Calligrafia</span><br>pennarello</button>
+    <button type="button" id="fontMine" class="on"><span class="ex-mine">La mia</span><br>calligrafia</button>
+    <button type="button" id="fontHand"><span class="ex-call">Calligrafia</span><br>pennarello</button>
     <button type="button" id="fontPrint"><span class="ex-print">STAMPATELLO</span><br>normale</button>
   </div>
 
@@ -153,7 +164,7 @@ input[type=number]{font-variant-numeric:tabular-nums}
   <button class="bigbtn" id="btnPlay" type="button">&#9654;&nbsp; Play</button>
   <button class="ghostbtn" id="btnPreview" type="button">Anteprima scritta (controlla la posizione)</button>
 
-  <div class="foot">MindPlay — versione 1.0.9</div>
+  <div class="foot">MindPlay — versione 1.0.10</div>
 </div>
 
 <!-- ============ MODALITÀ SPETTACOLO ============ -->
@@ -167,18 +178,27 @@ input[type=number]{font-variant-numeric:tabular-nums}
 
 <script>
 'use strict';
-/* MindPlay 1.0.9 — la previsione appare scritta sul foglio nel video */
+/* MindPlay 1.0.10 — la previsione appare scritta sul foglio nel video */
 var $ = function(id){ return document.getElementById(id); };
 
 /* ---------- impostazioni salvate sul telefono ---------- */
-var store = { font:'hand', time:19.5, size:100, posX:45, posY:42 };
+/* 'mine' = la calligrafia vera di Pietro (predefinita dalla 1.0.10);
+   'hand' = Caveat, 'print' = Patrick Hand */
+var store = { font:'mine', time:19.5, size:100, posX:45, posY:42, v:2 };
 try{
   var saved = JSON.parse(localStorage.getItem('mindplay') || '{}');
-  if(saved.font==='print' || saved.font==='hand') store.font = saved.font;
+  if(saved.font==='print' || saved.font==='hand' || saved.font==='mine') store.font = saved.font;
   if(typeof saved.time==='number' && saved.time>=0 && saved.time<=29) store.time = saved.time;
   if(typeof saved.size==='number' && saved.size>=30 && saved.size<=200) store.size = saved.size;
   if(typeof saved.posX==='number' && saved.posX>=30 && saved.posX<=60) store.posX = saved.posX;
   if(typeof saved.posY==='number' && saved.posY>=25 && saved.posY<=60) store.posY = saved.posY;
+  /* migrazione una tantum alla 1.0.10: chi aveva il vecchio predefinito
+     ('hand', mai scelto di proposito) passa alla calligrafia vera di Pietro;
+     chi aveva scelto 'print' lo tiene */
+  if(saved.v !== 2 && saved.font !== 'print'){
+    store.font = 'mine';
+    try{ localStorage.setItem('mindplay', JSON.stringify(store)); }catch(e){}
+  }
 }catch(e){}
 function saveStore(){
   try{ localStorage.setItem('mindplay', JSON.stringify(store)); }catch(e){}
@@ -194,10 +214,12 @@ $('revealPosX').value = store.posX;
 $('revealPosY').value = store.posY;
 applyRevealPos();
 function renderFontPick(){
+  $('fontMine').classList.toggle('on', store.font==='mine');
   $('fontHand').classList.toggle('on', store.font==='hand');
   $('fontPrint').classList.toggle('on', store.font==='print');
 }
 renderFontPick();
+$('fontMine').onclick = function(){ store.font='mine'; renderFontPick(); saveStore(); };
 $('fontHand').onclick = function(){ store.font='hand'; renderFontPick(); saveStore(); };
 $('fontPrint').onclick = function(){ store.font='print'; renderFontPick(); saveStore(); };
 $('revealTime').addEventListener('change', function(){
@@ -278,8 +300,9 @@ function fitReveal(){
   var maxW = stageW * 0.07 * scale;
   var maxH = stageH * 0.24;               /* altezza massima della scritta */
   var isPrint = store.font==='print';
-  var family = isPrint ? "'Patrick Hand', cursive" : "'Caveat', cursive";
-  var weight = isPrint ? '400' : '500';
+  var isMine = store.font==='mine';
+  var family = isPrint ? "'Patrick Hand', cursive" : isMine ? "'Pietro Handwriting', cursive" : "'Caveat', cursive";
+  var weight = isPrint ? '400' : isMine ? '400' : '500';
   var text = box.textContent || '';
   var words = text.split(/\s+/);
   var size = stageW * 0.035 * scale;         /* partenza: 3,5% della larghezza */
@@ -301,6 +324,7 @@ function prepareReveal(){
   var box = $('reveal');
   box.textContent = text;
   box.classList.toggle('print', store.font==='print');
+  box.classList.toggle('mine', store.font==='mine');
   box.classList.remove('visible');
   applyRevealPos();
   /* misura dopo che il testo e il font sono applicati */
