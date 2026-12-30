@@ -113,7 +113,7 @@ input[type=number]{font-variant-numeric:tabular-nums}
   <button class="bigbtn" id="btnPlay" type="button">&#9654;&nbsp; Play</button>
   <button class="ghostbtn" id="btnPreview" type="button">Anteprima scritta (controlla la posizione)</button>
 
-  <div class="foot">MindPlay — versione 1.0.1</div>
+  <div class="foot">MindPlay — versione 1.0.2</div>
 </div>
 
 <!-- ============ MODALITÀ SPETTACOLO ============ -->
@@ -126,7 +126,7 @@ input[type=number]{font-variant-numeric:tabular-nums}
 
 <script>
 'use strict';
-/* MindPlay 1.0.1 — la previsione appare scritta sul foglio nel video */
+/* MindPlay 1.0.2 — la previsione appare scritta sul foglio nel video */
 var $ = function(id){ return document.getElementById(id); };
 
 /* ---------- impostazioni salvate sul telefono ---------- */
@@ -211,13 +211,23 @@ function showScreen(name){
   $('show').classList.toggle('active', name==='show');
 }
 function watchClock(){
-  if(video.paused) return;
-  if(!revealed && video.currentTime >= revealAt){
+  /* il ciclo NON si ferma mai da solo: se il video non è ancora partito
+     (play() è asincrono e il file è pesante) il primo giro lo troverebbe
+     in pausa e la scritta non apparirebbe mai — era questo il bug */
+  if(!$('show').classList.contains('active')) return;
+  if(!video.paused && !revealed && video.currentTime >= revealAt){
     revealed = true;
     $('reveal').classList.add('visible');
   }
   rafId = requestAnimationFrame(watchClock);
 }
+/* seconda via, robusta: l'evento timeupdate del video (4 volte al secondo) */
+video.addEventListener('timeupdate', function(){
+  if(!revealed && !video.paused && video.currentTime >= revealAt){
+    revealed = true;
+    $('reveal').classList.add('visible');
+  }
+});
 function startShow(fromTime){
   revealAt = store.time;
   revealed = false;
