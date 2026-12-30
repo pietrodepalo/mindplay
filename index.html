@@ -164,7 +164,7 @@ input[type=number]{font-variant-numeric:tabular-nums}
   <button class="bigbtn" id="btnPlay" type="button">&#9654;&nbsp; Play</button>
   <button class="ghostbtn" id="btnPreview" type="button">Anteprima scritta (controlla la posizione)</button>
 
-  <div class="foot">MindPlay — versione 1.0.15</div>
+  <div class="foot">MindPlay — versione 1.0.16</div>
 </div>
 
 <!-- ============ MODALITÀ SPETTACOLO ============ -->
@@ -178,7 +178,7 @@ input[type=number]{font-variant-numeric:tabular-nums}
 
 <script>
 'use strict';
-/* MindPlay 1.0.15 — la previsione appare scritta sul foglio nel video */
+/* MindPlay 1.0.16 — la previsione appare scritta sul foglio nel video */
 var $ = function(id){ return document.getElementById(id); };
 
 /* ---------- impostazioni salvate sul telefono ---------- */
@@ -188,8 +188,26 @@ var $ = function(id){ return document.getElementById(id); };
    blocchetto in mano, lo gira verso di sé e lo rigira verso la camera;
    quando lo mostra il foglio è al 50%/64% (foglio grande, 18,6% largo),
    scritta a 21,0 s — il giro è a ~20,3 s, a 21 s il foglio è già di fronte
-   e lui sta dicendo la chiusura. (La terza ripresa è stata tolta.) */
-var store = { font:'mine', time:21.0, size:100, posX:50, posY:64, v:6 };
+   e lui sta dicendo la chiusura. (La terza ripresa è stata tolta.)
+   Il foglio in mano NON sta fermo: mentre lo tiene su, il centro scende
+   piano da ~61,8% a ~64,4% e poi risale a ~63% (misurato a 21/22/23/24/25 s).
+   La scritta segue il foglio (tabella followY qui sotto): se restasse ferma,
+   sembrerebbe che si muova rispetto al foglio. */
+var store = { font:'mine', time:21.0, size:100, posX:50, posY:64, v:7 };
+/* quanto si sposta il centro del foglio (in % di altezza) rispetto alla
+   posizione impostata, mentre lo tiene su: a 21 s è 2,25% più in alto,
+   a 24 s è 0,4% più in basso, a 25 s è 1% più in alto */
+var followY = [[21.0, -2.25], [22.0, -0.5], [23.0, 0.1], [24.0, 0.4], [25.0, -0.95]];
+function followTop(t){
+  if(t <= followY[0][0]) return followY[0][1];
+  for(var i=1; i<followY.length; i++){
+    if(t <= followY[i][0]){
+      var a = followY[i-1], b = followY[i];
+      return a[1] + (b[1]-a[1]) * (t-a[0]) / (b[0]-a[0]);
+    }
+  }
+  return followY[followY.length-1][1];
+}
 try{
   var saved = JSON.parse(localStorage.getItem('mindplay') || '{}');
   if(saved.font==='print' || saved.font==='hand' || saved.font==='mine') store.font = saved.font;
@@ -207,13 +225,23 @@ try{
      alla 1.0.14 torna la TERZA ripresa (foglio 44/42, scritta a 19,5 s),
      quindi posizione e tempo si azzerano di nuovo ai valori della terza;
      alla 1.0.15 arriva la QUINTA ripresa (blocchetto in mano, foglio
-     50/64, scritta a 21 s) — posizione e tempo si azzerano ai nuovi valori */
+     50/64, scritta a 21 s) — posizione e tempo si azzerano ai nuovi valori.
+     ATTENZIONE (bug trovato nella 1.0.16): prima le condizioni erano
+     "saved.v !== N", che è vero anche per le versioni NUOVE (6 !== 3 è vero),
+     così a ogni apertura le migrazioni vecchie riscrivevano posizione e
+     tempo ai valori vecchi (44/42, 19,5 s) e cancellavano le regolazioni
+     di Pietro. Ora sono "sv < N" (sv = versione salvata, 0 se manca):
+     una migrazione scatta solo se la versione salvata è PIÙ VECCHIA di N.
+     Alla 1.0.16 (v:7) posizione e tempo tornano ai valori giusti della
+     quinta ripresa (50/64, 21 s) e poi restano quelli che imposta Pietro. */
+  var sv = (typeof saved.v === 'number') ? saved.v : 0;
   var migrated = false;
-  if(saved.v !== 2 && saved.font !== 'print'){ store.font = 'mine'; migrated = true; }
-  if(saved.v !== 3){ store.posX = 44; store.posY = 47; store.time = 21.0; migrated = true; }
-  if(saved.v !== 4){ store.time = 22.2; migrated = true; }
-  if(saved.v !== 5){ store.posX = 44; store.posY = 42; store.time = 19.5; migrated = true; }
-  if(saved.v !== 6){ store.posX = 50; store.posY = 64; store.time = 21.0; migrated = true; }
+  if(sv < 2 && saved.font !== 'print'){ store.font = 'mine'; migrated = true; }
+  if(sv < 3){ store.posX = 44; store.posY = 47; store.time = 21.0; migrated = true; }
+  if(sv < 4){ store.time = 22.2; migrated = true; }
+  if(sv < 5){ store.posX = 44; store.posY = 42; store.time = 19.5; migrated = true; }
+  if(sv < 6){ store.posX = 50; store.posY = 64; store.time = 21.0; migrated = true; }
+  if(sv < 7){ store.posX = 50; store.posY = 64; store.time = 21.0; migrated = true; }
   if(migrated){ try{ localStorage.setItem('mindplay', JSON.stringify(store)); }catch(e){} }
 }catch(e){}
 function saveStore(){
@@ -378,6 +406,14 @@ function watchClock(){
   if(revealed && video.currentTime < revealAt){
     revealed = false;
     $('reveal').classList.remove('visible');
+  }
+  /* la scritta segue il foglio mentre lo tiene su: il blocchetto in mano
+     scende piano e poi risale, e se la scritta restasse ferma sembrerebbe
+     che si muova rispetto al foglio (followY = quanto si sposta il centro) */
+  if(revealed){
+    $('reveal').style.top = (store.posY + followTop(video.currentTime)) + '%';
+  } else {
+    $('reveal').style.top = store.posY + '%';
   }
   rafId = requestAnimationFrame(watchClock);
 }
