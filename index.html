@@ -107,13 +107,13 @@ input[type=number]{font-variant-numeric:tabular-nums}
   </div>
 
   <label for="revealTime">Comparsa della scritta (secondi)</label>
-  <input type="number" id="revealTime" min="0" max="29" step="0.1" value="21.5" inputmode="decimal">
-  <div class="hint">La scritta appare quando il foglio è fermo di fronte alla camera. Se cambi video, regola qui il momento giusto.</div>
+  <input type="number" id="revealTime" min="0" max="29" step="0.1" value="19.5" inputmode="decimal">
+  <div class="hint">La scritta appare mentre sei davanti al foglio (intorno ai 19-20 secondi): quando ti sposti, è già lì e resta fino alla fine. Se cambi video, regola qui il momento giusto.</div>
 
   <button class="bigbtn" id="btnPlay" type="button">&#9654;&nbsp; Play</button>
   <button class="ghostbtn" id="btnPreview" type="button">Anteprima scritta (controlla la posizione)</button>
 
-  <div class="foot">MindPlay — versione 1.0.2</div>
+  <div class="foot">MindPlay — versione 1.0.3</div>
 </div>
 
 <!-- ============ MODALITÀ SPETTACOLO ============ -->
@@ -126,15 +126,15 @@ input[type=number]{font-variant-numeric:tabular-nums}
 
 <script>
 'use strict';
-/* MindPlay 1.0.2 — la previsione appare scritta sul foglio nel video */
+/* MindPlay 1.0.3 — la previsione appare scritta sul foglio nel video */
 var $ = function(id){ return document.getElementById(id); };
 
 /* ---------- impostazioni salvate sul telefono ---------- */
-var store = { font:'hand', time:21.5 };
+var store = { font:'hand', time:19.5 };
 try{
   var saved = JSON.parse(localStorage.getItem('mindplay') || '{}');
   if(saved.font==='print' || saved.font==='hand') store.font = saved.font;
-  if(typeof saved.time==='number' && saved.time>=0 && saved.time<=26) store.time = saved.time;
+  if(typeof saved.time==='number' && saved.time>=0 && saved.time<=29) store.time = saved.time;
 }catch(e){}
 function saveStore(){
   try{ localStorage.setItem('mindplay', JSON.stringify(store)); }catch(e){}
@@ -150,7 +150,7 @@ $('fontPrint').onclick = function(){ store.font='print'; renderFontPick(); saveS
 $('revealTime').addEventListener('change', function(){
   var t = parseFloat($('revealTime').value);
   if(isNaN(t) || t<0) t = 0;
-  if(t>26) t = 26;
+  if(t>29) t = 29;
   store.time = t;
   $('revealTime').value = t.toFixed(1);
   saveStore();
@@ -166,9 +166,8 @@ function goFullscreen(){
     var r = el.requestFullscreen ? el.requestFullscreen() : (el.webkitRequestFullscreen && el.webkitRequestFullscreen());
     if(r && r.catch) r.catch(function(){});
   }catch(e){}
-  try{
-    if(screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(function(){});
-  }catch(e){}
+  /* niente blocco dell'orientamento: l'app segue il telefono.
+     Si apre in verticale e diventa orizzontale solo se Pietro gira il telefono */
 }
 
 /* ---------- la scritta sul foglio ---------- */
@@ -176,7 +175,9 @@ function goFullscreen(){
    fermo e di fronte alla camera dall'inizio alla fine):
    centro del foglio a circa il 44% della larghezza e il 42% dell'altezza
    del fotogramma; foglio verticale, inclinazione 0 gradi. La scritta
-   compare a ~21,5 s, quando Pietro si gira e indica il foglio. */
+   compare a ~19,5 s, mentre la testa di Pietro copre il foglio (è davanti
+   al blocchetto a 19-20 s): quando si sposta, la scritta è già lì e resta
+   fino alla fine del video. */
 function fitReveal(){
   var stage = $('stage');
   var box = $('reveal');
@@ -256,9 +257,6 @@ function endShow(){
   if(document.fullscreenElement){
     try{ var p = document.exitFullscreen(); if(p && p.catch) p.catch(function(){}); }catch(e){}
   }
-  try{
-    if(screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
-  }catch(e){}
 }
 video.addEventListener('ended', function(){
   /* il video resta sull'ultimo fotogramma con la scritta visibile */
