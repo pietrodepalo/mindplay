@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>MentalPlay</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+@font-face{
+  font-family:'Caveat';
+  font-style:normal;
+  font-weight:600 700;
+  font-display:swap;
+  src:url('caveat-latin.woff2') format('woff2');
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#0b0b12;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow:hidden;touch-action:manipulation}
+.screen{display:none;height:100%;flex-direction:column}
+.screen.active{display:flex}
+
+/* ---- schermata segreta ---- */
+#setup{padding:28px 22px 18px;overflow-y:auto}
+#setup h1{font-size:28px;font-weight:700;letter-spacing:.5px;text-align:center;margin-top:6px}
+#setup .sub{text-align:center;color:#9a9aad;font-size:14px;margin:6px 0 26px}
+label{display:block;font-size:14px;color:#c9c9d8;margin:18px 0 8px}
+input[type=text],input[type=number]{
+  width:100%;background:#171724;border:1px solid #2c2c40;color:#fff;
+  font-size:20px;padding:14px 14px;border-radius:12px;outline:none;
+}
+input[type=text]:focus,input[type=number]:focus{border-color:#5b5bd6}
+input[type=number]{font-variant-numeric:tabular-nums}
+.hint{font-size:12px;color:#8a8aa0;margin-top:6px;line-height:1.45}
+.fontpick{display:flex;gap:10px}
+.fontpick button{
+  flex:1;background:#171724;border:1px solid #2c2c40;color:#fff;border-radius:12px;
+  padding:13px 8px;font-size:16px;cursor:pointer;
+}
+.fontpick button.on{border-color:#5b5bd6;background:#23234a}
+.fontpick .ex-call{font-family:'Caveat',cursive;font-size:26px;font-weight:700;line-height:1}
+.fontpick .ex-print{font-size:20px;font-weight:700;letter-spacing:1px}
+.bigbtn{
+  width:100%;margin-top:26px;padding:17px;border:none;border-radius:14px;
+  background:#2e5bff;color:#fff;font-size:19px;font-weight:700;cursor:pointer;
+}
+.bigbtn:active{opacity:.8}
+.ghostbtn{
+  width:100%;margin-top:12px;padding:13px;border:1px solid #2c2c40;border-radius:14px;
+  background:transparent;color:#c9c9d8;font-size:16px;cursor:pointer;
+}
+.ghostbtn:active{opacity:.7}
+#setup .foot{margin-top:auto;padding-top:26px;text-align:center;font-size:12px;color:#5b5b80}
+
+/* ---- modalita spettacolo ---- */
+#show{background:#000;align-items:center;justify-content:center}
+#stage{
+  position:relative;
+  width:min(100vw,177.78vh);
+  height:min(100vh,56.25vw);
+  aspect-ratio:16/9;
+  background:#000;
+}
+#stage video{width:100%;height:100%;display:block;background:#000}
+#reveal{
+  position:absolute;
+  left:54%;top:66%;
+  transform:translate(-50%,-50%) rotate(5deg);
+  width:19%;
+  max-height:24%;
+  display:flex;align-items:center;justify-content:center;
+  text-align:center;
+  color:#16162a;
+  font-family:'Caveat',cursive;
+  font-weight:700;
+  line-height:1.05;
+  white-space:pre-wrap;
+  word-break:break-word;
+  overflow:hidden;
+  opacity:0;
+  transition:opacity .3s ease;
+  pointer-events:none;
+  user-select:none;
+}
+#reveal.print{font-family:Arial,Helvetica,sans-serif;font-weight:700;letter-spacing:.5px}
+#reveal.visible{opacity:1}
+</style>
+</head>
+<body>
+
+<!-- ============ SCHERMATA SEGRETA (solo Pietro) ============ -->
+<div id="setup" class="screen active">
+  <h1>MentalPlay</h1>
+  <div class="sub">La previsione nel video</div>
+
+  <label for="prediction">Previsione — quello che ha pensato lo spettatore</label>
+  <input type="text" id="prediction" placeholder="Es. macchina" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <div class="hint">Qualsiasi testo: parola, numero, città, nome.</div>
+
+  <label>Come appare scritta sul foglio</label>
+  <div class="fontpick">
+    <button type="button" id="fontHand" class="on"><span class="ex-call">Calligrafia</span><br>pennarello</button>
+    <button type="button" id="fontPrint"><span class="ex-print">STAMPATELLO</span><br>normale</button>
+  </div>
+
+  <label for="revealTime">Comparsa della scritta (secondi)</label>
+  <input type="number" id="revealTime" min="0" max="26" step="0.1" value="22.0" inputmode="decimal">
+  <div class="hint">La scritta appare quando il foglio è fermo di fronte alla camera. Se cambi video, regola qui il momento giusto.</div>
+
+  <button class="bigbtn" id="btnPlay" type="button">&#9654;&nbsp; Play</button>
+  <button class="ghostbtn" id="btnPreview" type="button">Anteprima scritta (controlla la posizione)</button>
+
+  <div class="foot">MentalPlay — versione 1.0.0</div>
+</div>
+
+<!-- ============ MODALITÀ SPETTACOLO ============ -->
+<div id="show" class="screen">
+  <div id="stage">
+    <video id="video" src="video.mp4" preload="auto" playsinline></video>
+    <div id="reveal"></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* MentalPlay 1.0.0 — la previsione appare scritta sul foglio nel video */
+var $ = function(id){ return document.getElementById(id); };
+
+/* ---------- impostazioni salvate sul telefono ---------- */
+var store = { font:'hand', time:22.0 };
+try{
+  var saved = JSON.parse(localStorage.getItem('mentalplay') || '{}');
+  if(saved.font==='print' || saved.font==='hand') store.font = saved.font;
+  if(typeof saved.time==='number' && saved.time>=0 && saved.time<=26) store.time = saved.time;
+}catch(e){}
+function saveStore(){
+  try{ localStorage.setItem('mentalplay', JSON.stringify(store)); }catch(e){}
+}
+$('revealTime').value = store.time.toFixed(1);
+function renderFontPick(){
+  $('fontHand').classList.toggle('on', store.font==='hand');
+  $('fontPrint').classList.toggle('on', store.font==='print');
+}
+renderFontPick();
+$('fontHand').onclick = function(){ store.font='hand'; renderFontPick(); saveStore(); };
+$('fontPrint').onclick = function(){ store.font='print'; renderFontPick(); saveStore(); };
+$('revealTime').addEventListener('change', function(){
+  var t = parseFloat($('revealTime').value);
+  if(isNaN(t) || t<0) t = 0;
+  if(t>26) t = 26;
+  store.time = t;
+  $('revealTime').value = t.toFixed(1);
+  saveStore();
+});
+
+/* ---------- schermo intero ---------- */
+var isNativeFS = window.matchMedia && window.matchMedia('(display-mode: fullscreen)').matches;
+function goFullscreen(){
+  if(isNativeFS) return;
+  if(document.fullscreenElement) return;
+  var el = document.documentElement;
+  try{
+    var r = el.requestFullscreen ? el.requestFullscreen() : (el.webkitRequestFullscreen && el.webkitRequestFullscreen());
+    if(r && r.catch) r.catch(function(){});
+  }catch(e){}
+  try{
+    if(screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(function(){});
+  }catch(e){}
+}
+
+/* ---------- la scritta sul foglio ---------- */
+/* Posizione misurata sui fotogrammi del video attuale (foglio fermo da ~22 s):
+   centro del foglio a circa il 54% della larghezza e il 66% dell'altezza
+   del fotogramma; foglio inclinato di circa 5 gradi. Il foglio è tenuto
+   in mano e deriva leggermente (centro da ~53% a ~54,5% tra 22 e 26 s):
+   il 54% è il punto medio, così la scritta resta sul foglio per tutto
+   il tratto finale. */
+function fitReveal(){
+  var stage = $('stage');
+  var box = $('reveal');
+  var stageW = stage.clientWidth;
+  var maxW = stageW * 0.19;
+  var size = stageW * 0.052;              /* partenza: 5,2% della larghezza */
+  box.style.fontSize = size + 'px';
+  var guard = 0;
+  while(guard++ < 40 && (box.scrollWidth > maxW || box.scrollHeight > stage.clientHeight * 0.24)){
+    size *= 0.92;
+    box.style.fontSize = size + 'px';
+  }
+}
+function prepareReveal(){
+  var text = $('prediction').value;
+  var box = $('reveal');
+  box.textContent = text;
+  box.classList.toggle('print', store.font==='print');
+  box.classList.remove('visible');
+  /* misura dopo che il testo e il font sono applicati */
+  requestAnimationFrame(fitReveal);
+}
+
+/* ---------- riproduzione ---------- */
+var video = $('video');
+var revealAt = 0;
+var rafId = 0;
+var revealed = false;
+
+function showScreen(name){
+  $('setup').classList.toggle('active', name==='setup');
+  $('show').classList.toggle('active', name==='show');
+}
+function watchClock(){
+  if(video.paused) return;
+  if(!revealed && video.currentTime >= revealAt){
+    revealed = true;
+    $('reveal').classList.add('visible');
+  }
+  rafId = requestAnimationFrame(watchClock);
+}
+function startShow(fromTime){
+  revealAt = store.time;
+  revealed = false;
+  showScreen('show');
+  /* prepareReveal DOPO aver mostrato Spettacolo: fitReveal misura
+     la larghezza reale del palco, che da nascosto sarebbe 0 */
+  prepareReveal();
+  goFullscreen();
+  video.currentTime = fromTime;
+  var p = video.play();
+  if(p && p.catch) p.catch(function(){});
+  cancelAnimationFrame(rafId);
+  rafId = requestAnimationFrame(watchClock);
+  if(fromTime >= revealAt){
+    /* anteprima: la scritta deve esserci subito */
+    revealed = true;
+    $('reveal').classList.add('visible');
+  }
+}
+function endShow(){
+  cancelAnimationFrame(rafId);
+  video.pause();
+  video.currentTime = 0;
+  $('reveal').classList.remove('visible');
+  showScreen('setup');
+  if(document.fullscreenElement){
+    try{ var p = document.exitFullscreen(); if(p && p.catch) p.catch(function(){}); }catch(e){}
+  }
+  try{
+    if(screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
+  }catch(e){}
+}
+video.addEventListener('ended', function(){
+  /* il video resta sull'ultimo fotogramma con la scritta visibile */
+  cancelAnimationFrame(rafId);
+  if(!revealed){
+    revealed = true;
+    $('reveal').classList.add('visible');
+  }
+});
+
+$('btnPlay').onclick = function(){
+  if(!$('prediction').value.trim()){
+    $('prediction').focus();
+    return;
+  }
+  startShow(0);
+};
+$('btnPreview').onclick = function(){
+  if(!$('prediction').value.trim()){
+    $('prediction').focus();
+    return;
+  }
+  /* parte 1 secondo prima della comparsa: si controlla la posizione sul foglio */
+  startShow(Math.max(0, store.time - 1));
+};
+
+/* ---------- uscita: tre tocchi ovunque in Spettacolo ---------- */
+var taps = [];
+$('show').addEventListener('pointerdown', function(){
+  var now = Date.now();
+  taps = taps.filter(function(t){ return now - t < 900; });
+  taps.push(now);
+  if(taps.length >= 3){ taps = []; endShow(); }
+});
+window.addEventListener('resize', function(){
+  if($('show').classList.contains('active')) fitReveal();
+});
+
+/* ---------- offline ---------- */
+if('serviceWorker' in navigator){
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('sw.js').catch(function(){});
+  });
+}
+</script>
+</body>
+</html>
