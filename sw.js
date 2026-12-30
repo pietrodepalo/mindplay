@@ -1,5 +1,5 @@
-/* MindPlay 1.0.5 — service worker, tutto offline */
-var CACHE = 'mindplay-v1.0.5';
+/* MindPlay 1.0.6 — service worker, tutto offline */
+var CACHE = 'mindplay-v1.0.6';
 var FILES = ['./', './index.html', './manifest.json', './video.mp4', './caveat-latin.woff2', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(FILES); }).then(function(){ return self.skipWaiting(); }));

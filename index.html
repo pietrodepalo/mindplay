@@ -67,7 +67,10 @@ input[type=number]{font-variant-numeric:tabular-nums}
 #stage video{width:100%;height:100%;display:block;background:#000}
 #reveal{
   position:absolute;
-  left:44%;top:42%;
+  /* centro del foglio ~44%, ma Pietro quando scrive copre più la parte destra:
+     la scritta sta quasi al centro, spostata verso destra (47%), così resta
+     dietro la sua testa quando è davanti al foglio */
+  left:47%;top:42%;
   transform:translate(-50%,-50%) rotate(-2deg);
   width:19%;
   max-height:24%;
@@ -125,7 +128,7 @@ input[type=number]{font-variant-numeric:tabular-nums}
   <button class="bigbtn" id="btnPlay" type="button">&#9654;&nbsp; Play</button>
   <button class="ghostbtn" id="btnPreview" type="button">Anteprima scritta (controlla la posizione)</button>
 
-  <div class="foot">MindPlay — versione 1.0.5</div>
+  <div class="foot">MindPlay — versione 1.0.6</div>
 </div>
 
 <!-- ============ MODALITÀ SPETTACOLO ============ -->
@@ -139,7 +142,7 @@ input[type=number]{font-variant-numeric:tabular-nums}
 
 <script>
 'use strict';
-/* MindPlay 1.0.5 — la previsione appare scritta sul foglio nel video */
+/* MindPlay 1.0.6 — la previsione appare scritta sul foglio nel video */
 var $ = function(id){ return document.getElementById(id); };
 
 /* ---------- impostazioni salvate sul telefono ---------- */
