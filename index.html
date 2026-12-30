@@ -84,11 +84,12 @@ input[type=number]{font-variant-numeric:tabular-nums}
 #stage video{width:100%;height:100%;display:block;background:#000}
 #reveal{
   position:absolute;
-  /* centro del foglio ~44%, ma Pietro quando scrive copre più la parte destra:
-     la scritta sta quasi al centro, spostata verso destra, così resta
-     dietro la sua testa quando è davanti al foglio.
+  /* centro del foglio ~44%/47% (quarta ripresa). La scritta appare a 22,2 s,
+     quando la faccia è già fuori dal foglio: se apparisse prima, mentre lui
+     si gira, la faccia passerebbe sopra il foglio e la scritta finirebbe
+     SOPRA la sua faccia (la scritta è sopra il video, non può stare dietro).
      La posizione si regola dalle impostazioni (Posizione orizzontale/verticale) */
-  left:45%;top:42%;
+  left:44%;top:47%;
   transform:translate(-50%,-50%) rotate(-2deg);
   width:19%;
   max-height:24%;
@@ -146,7 +147,7 @@ input[type=number]{font-variant-numeric:tabular-nums}
   </div>
 
   <label for="revealTime">Comparsa della scritta (secondi)</label>
-  <input type="number" id="revealTime" min="0" max="29" step="0.1" value="21.0" inputmode="decimal">
+  <input type="number" id="revealTime" min="0" max="29" step="0.1" value="22.2" inputmode="decimal">
   <div class="hint">La scritta appare mentre sei davanti al foglio (intorno ai 19-20 secondi): quando ti sposti, è già lì e resta fino alla fine. Se cambi video, regola qui il momento giusto.</div>
 
   <label for="revealSize">Grandezza della scritta</label>
@@ -154,17 +155,17 @@ input[type=number]{font-variant-numeric:tabular-nums}
   <div class="hint">100 = normale. Più piccola: 80 o 70. Più grande: 120 o 150.</div>
 
   <label for="revealPosX">Posizione orizzontale</label>
-  <input type="number" id="revealPosX" min="30" max="60" step="1" value="45" inputmode="decimal">
+  <input type="number" id="revealPosX" min="30" max="60" step="1" value="44" inputmode="decimal">
   <div class="hint">45 = quasi al centro, verso destra. Più piccolo = più a sinistra (40), più grande = più a destra (50).</div>
 
   <label for="revealPosY">Posizione verticale</label>
-  <input type="number" id="revealPosY" min="25" max="60" step="1" value="42" inputmode="decimal">
+  <input type="number" id="revealPosY" min="25" max="60" step="1" value="47" inputmode="decimal">
   <div class="hint">42 = centro del foglio. Più piccolo = più in alto (38), più grande = più in basso (46).</div>
 
   <button class="bigbtn" id="btnPlay" type="button">&#9654;&nbsp; Play</button>
   <button class="ghostbtn" id="btnPreview" type="button">Anteprima scritta (controlla la posizione)</button>
 
-  <div class="foot">MindPlay — versione 1.0.12</div>
+  <div class="foot">MindPlay — versione 1.0.13</div>
 </div>
 
 <!-- ============ MODALITÀ SPETTACOLO ============ -->
@@ -178,16 +179,18 @@ input[type=number]{font-variant-numeric:tabular-nums}
 
 <script>
 'use strict';
-/* MindPlay 1.0.12 — la previsione appare scritta sul foglio nel video */
+/* MindPlay 1.0.13 — la previsione appare scritta sul foglio nel video */
 var $ = function(id){ return document.getElementById(id); };
 
 /* ---------- impostazioni salvate sul telefono ---------- */
 /* 'mine' = la calligrafia vera di Pietro (predefinita dalla 1.0.10);
    'hand' = Caveat, 'print' = Patrick Hand.
-   Calibrazione per la quarta ripresa (1.0.12): foglio al 44%/47%,
-   scritta a 21 s (appare mentre la testa copre ancora il foglio,
-   lui si gira a ~22 s e il foglio è già scritto) */
-var store = { font:'mine', time:21.0, size:100, posX:44, posY:47, v:3 };
+   Calibrazione per la quarta ripresa (1.0.12): foglio al 44%/47%.
+   Comparsa a 22,2 s (1.0.13): a 21 s la scritta appariva mentre lui si
+   girava e la faccia passava sopra il foglio, così la scritta finiva
+   SOPRA la sua faccia; a 22,2 s la faccia è già fuori dal foglio e la
+   scritta appare sul foglio vuoto, un attimo prima che lui lo indichi */
+var store = { font:'mine', time:22.2, size:100, posX:44, posY:47, v:4 };
 try{
   var saved = JSON.parse(localStorage.getItem('mindplay') || '{}');
   if(saved.font==='print' || saved.font==='hand' || saved.font==='mine') store.font = saved.font;
@@ -199,11 +202,13 @@ try{
      ('hand', mai scelto di proposito) passa alla calligrafia vera di Pietro
      (chi aveva scelto 'print' lo tiene); alla 1.0.12 il video è cambiato
      (quarta ripresa: foglio più in basso, scritta a 21 s), quindi la
-     posizione e il tempo vecchi si azzerano ai nuovi valori — il carattere
-     e la grandezza scelti da lui restano */
+     posizione e il tempo vecchi si azzerano ai nuovi valori; alla 1.0.13
+     solo il tempo cambia (21 s -> 22,2 s, la faccia copriva il foglio
+     mentre si girava) — il carattere, la grandezza e la posizione restano */
   var migrated = false;
   if(saved.v !== 2 && saved.font !== 'print'){ store.font = 'mine'; migrated = true; }
   if(saved.v !== 3){ store.posX = 44; store.posY = 47; store.time = 21.0; migrated = true; }
+  if(saved.v !== 4){ store.time = 22.2; migrated = true; }
   if(migrated){ try{ localStorage.setItem('mindplay', JSON.stringify(store)); }catch(e){} }
 }catch(e){}
 function saveStore(){
@@ -300,8 +305,10 @@ function fitReveal(){
   var stageW = stage.clientWidth;
   var stageH = stage.clientHeight;
   if(!stageW || !stageH) return;
-  /* la scritta sta nel centro del foglio, dietro la testa: larga al massimo
-     il 7% del palco (prima era l'11,5%, troppo larga, usciva dai lati) */
+  /* la scritta sta al centro del foglio: ogni riga larga al massimo
+     il 7% del palco (prima era l'11,5%, troppo larga, usciva dai lati).
+     Due parole vanno su due righe (una sopra, una sotto), quindi le righe
+     sono quelle vere del testo, non una stima */
   var scale = (store.size || 100) / 100;
   var maxW = stageW * 0.07 * scale;
   var maxH = stageH * 0.24;               /* altezza massima della scritta */
@@ -310,16 +317,14 @@ function fitReveal(){
   var family = isPrint ? "'Patrick Hand', cursive" : isMine ? "'Pietro Handwriting', cursive" : "'Caveat', cursive";
   var weight = isPrint ? '400' : isMine ? '400' : '500';
   var text = box.textContent || '';
-  var words = text.split(/\s+/);
+  var linesArr = text.split('\n');
   var size = stageW * 0.035 * scale;         /* partenza: 3,5% della larghezza */
   var guard = 0;
   while(guard++ < 40){
-    var w = textWidthPx(text, size, weight, family);
-    var longest = 0;
-    for(var i=0;i<words.length;i++){ longest = Math.max(longest, textWidthPx(words[i], size, weight, family)); }
-    var lines = Math.max(1, Math.ceil(w / maxW));
-    var h = lines * size * 1.1;
-    if(longest <= maxW && h <= maxH) break;
+    var maxLineW = 0;
+    for(var i=0;i<linesArr.length;i++){ maxLineW = Math.max(maxLineW, textWidthPx(linesArr[i], size, weight, family)); }
+    var h = linesArr.length * size * 1.1;
+    if(maxLineW <= maxW && h <= maxH) break;
     size *= 0.92;
     if(size < 8) break;
   }
@@ -328,7 +333,9 @@ function fitReveal(){
 function prepareReveal(){
   var text = $('prediction').value;
   var box = $('reveal');
-  box.textContent = text;
+  /* due parole (es. "Vasco Rossi") vanno su due righe, una sopra e una sotto,
+     come scritte a mano su due righe del foglio: ogni riga sta nel foglio */
+  box.textContent = text.split(/\s+/).join('\n');
   box.classList.toggle('print', store.font==='print');
   box.classList.toggle('mine', store.font==='mine');
   box.classList.remove('visible');
