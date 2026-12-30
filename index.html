@@ -14,7 +14,7 @@
 @font-face{
   font-family:'Caveat';
   font-style:normal;
-  font-weight:600 700;
+  font-weight:400 700;
   font-display:swap;
   src:url('caveat-latin.woff2') format('woff2');
 }
@@ -68,14 +68,14 @@ input[type=number]{font-variant-numeric:tabular-nums}
 #reveal{
   position:absolute;
   left:44%;top:42%;
-  transform:translate(-50%,-50%) rotate(0deg);
+  transform:translate(-50%,-50%) rotate(-2deg);
   width:19%;
   max-height:24%;
   display:flex;align-items:center;justify-content:center;
   text-align:center;
   color:#16162a;
   font-family:'Caveat',cursive;
-  font-weight:700;
+  font-weight:500;
   line-height:1.05;
   white-space:pre-wrap;
   word-break:break-word;
@@ -87,6 +87,14 @@ input[type=number]{font-variant-numeric:tabular-nums}
 }
 #reveal.print{font-family:Arial,Helvetica,sans-serif;font-weight:700;letter-spacing:.5px}
 #reveal.visible{opacity:1}
+
+/* ---- barra per andare avanti/indietro nel video ---- */
+#seekbar{
+  position:absolute;left:0;right:0;bottom:0;z-index:5;
+  padding:14px 18px 18px;
+  background:linear-gradient(to top, rgba(0,0,0,.55), rgba(0,0,0,0));
+}
+#seek{width:100%;height:26px;accent-color:#ffffff;cursor:pointer}
 </style>
 </head>
 <body>
@@ -110,10 +118,14 @@ input[type=number]{font-variant-numeric:tabular-nums}
   <input type="number" id="revealTime" min="0" max="29" step="0.1" value="19.5" inputmode="decimal">
   <div class="hint">La scritta appare mentre sei davanti al foglio (intorno ai 19-20 secondi): quando ti sposti, è già lì e resta fino alla fine. Se cambi video, regola qui il momento giusto.</div>
 
+  <label for="revealSize">Grandezza della scritta</label>
+  <input type="number" id="revealSize" min="30" max="200" step="5" value="100" inputmode="decimal">
+  <div class="hint">100 = normale. Più piccola: 80 o 70. Più grande: 120 o 150.</div>
+
   <button class="bigbtn" id="btnPlay" type="button">&#9654;&nbsp; Play</button>
   <button class="ghostbtn" id="btnPreview" type="button">Anteprima scritta (controlla la posizione)</button>
 
-  <div class="foot">MindPlay — versione 1.0.4</div>
+  <div class="foot">MindPlay — versione 1.0.5</div>
 </div>
 
 <!-- ============ MODALITÀ SPETTACOLO ============ -->
@@ -122,24 +134,27 @@ input[type=number]{font-variant-numeric:tabular-nums}
     <video id="video" src="video.mp4" preload="auto" playsinline></video>
     <div id="reveal"></div>
   </div>
+  <div id="seekbar"><input type="range" id="seek" min="0" max="29.7" step="0.1" value="0" aria-label="Vai avanti o indietro nel video"></div>
 </div>
 
 <script>
 'use strict';
-/* MindPlay 1.0.4 — la previsione appare scritta sul foglio nel video */
+/* MindPlay 1.0.5 — la previsione appare scritta sul foglio nel video */
 var $ = function(id){ return document.getElementById(id); };
 
 /* ---------- impostazioni salvate sul telefono ---------- */
-var store = { font:'hand', time:19.5 };
+var store = { font:'hand', time:19.5, size:100 };
 try{
   var saved = JSON.parse(localStorage.getItem('mindplay') || '{}');
   if(saved.font==='print' || saved.font==='hand') store.font = saved.font;
   if(typeof saved.time==='number' && saved.time>=0 && saved.time<=29) store.time = saved.time;
+  if(typeof saved.size==='number' && saved.size>=30 && saved.size<=200) store.size = saved.size;
 }catch(e){}
 function saveStore(){
   try{ localStorage.setItem('mindplay', JSON.stringify(store)); }catch(e){}
 }
 $('revealTime').value = store.time.toFixed(1);
+$('revealSize').value = store.size;
 function renderFontPick(){
   $('fontHand').classList.toggle('on', store.font==='hand');
   $('fontPrint').classList.toggle('on', store.font==='print');
@@ -153,6 +168,14 @@ $('revealTime').addEventListener('change', function(){
   if(t>29) t = 29;
   store.time = t;
   $('revealTime').value = t.toFixed(1);
+  saveStore();
+});
+$('revealSize').addEventListener('change', function(){
+  var s = parseInt($('revealSize').value, 10);
+  if(isNaN(s) || s<30) s = 30;
+  if(s>200) s = 200;
+  store.size = s;
+  $('revealSize').value = s;
   saveStore();
 });
 
@@ -183,8 +206,8 @@ function goFullscreen(){
    il limite è l'11,5%, così il ciclo rimpiccioliva il carattere 40 volte
    fino a renderlo invisibile. La scritta c'era, ma era microscopica. */
 var measCtx = document.createElement('canvas').getContext('2d');
-function textWidthPx(text, size, family){
-  measCtx.font = '700 ' + size + 'px ' + family;
+function textWidthPx(text, size, weight, family){
+  measCtx.font = weight + ' ' + size + 'px ' + family;
   return measCtx.measureText(text).width;
 }
 function fitReveal(){
@@ -193,17 +216,22 @@ function fitReveal(){
   var stageW = stage.clientWidth;
   var stageH = stage.clientHeight;
   if(!stageW || !stageH) return;
-  var maxW = stageW * 0.115;              /* larghezza del foglio */
+  /* la scritta sta nel centro del foglio, dietro la testa: larga al massimo
+     il 7% del palco (prima era l'11,5%, troppo larga, usciva dai lati) */
+  var scale = (store.size || 100) / 100;
+  var maxW = stageW * 0.07 * scale;
   var maxH = stageH * 0.24;               /* altezza massima della scritta */
-  var family = store.font==='print' ? 'Arial, Helvetica, sans-serif' : "'Caveat', cursive";
+  var isPrint = store.font==='print';
+  var family = isPrint ? 'Arial, Helvetica, sans-serif' : "'Caveat', cursive";
+  var weight = isPrint ? '700' : '500';
   var text = box.textContent || '';
   var words = text.split(/\s+/);
-  var size = stageW * 0.052;              /* partenza: 5,2% della larghezza */
+  var size = stageW * 0.035 * scale;         /* partenza: 3,5% della larghezza */
   var guard = 0;
   while(guard++ < 40){
-    var w = textWidthPx(text, size, family);
+    var w = textWidthPx(text, size, weight, family);
     var longest = 0;
-    for(var i=0;i<words.length;i++){ longest = Math.max(longest, textWidthPx(words[i], size, family)); }
+    for(var i=0;i<words.length;i++){ longest = Math.max(longest, textWidthPx(words[i], size, weight, family)); }
     var lines = Math.max(1, Math.ceil(w / maxW));
     var h = lines * size * 1.1;
     if(longest <= maxW && h <= maxH) break;
@@ -247,6 +275,11 @@ function watchClock(){
     revealed = true;
     $('reveal').classList.add('visible');
   }
+  /* se si torna indietro col cursore prima della comparsa, la scritta si nasconde di nuovo */
+  if(revealed && video.currentTime < revealAt){
+    revealed = false;
+    $('reveal').classList.remove('visible');
+  }
   rafId = requestAnimationFrame(watchClock);
 }
 /* seconda via, robusta: l'evento timeupdate del video (4 volte al secondo) */
@@ -255,7 +288,33 @@ video.addEventListener('timeupdate', function(){
     revealed = true;
     $('reveal').classList.add('visible');
   }
+  if(revealed && video.currentTime < revealAt){
+    revealed = false;
+    $('reveal').classList.remove('visible');
+  }
+  if(!seeking) $('seek').value = video.currentTime;
 });
+
+/* ---------- barra per andare avanti/indietro nel video ---------- */
+var seeking = false;
+video.addEventListener('loadedmetadata', function(){
+  $('seek').max = video.duration || 29.7;
+});
+var seekEl = $('seek');
+seekEl.addEventListener('input', function(){
+  video.currentTime = parseFloat(seekEl.value);
+  /* la scritta segue il punto del video: prima della comparsa è nascosta, dopo è visibile */
+  if(video.currentTime >= revealAt && !revealed){
+    revealed = true;
+    $('reveal').classList.add('visible');
+  } else if(video.currentTime < revealAt && revealed){
+    revealed = false;
+    $('reveal').classList.remove('visible');
+  }
+});
+seekEl.addEventListener('pointerdown', function(e){ seeking = true; e.stopPropagation(); });
+window.addEventListener('pointerup', function(){ seeking = false; });
+$('seekbar').addEventListener('pointerdown', function(e){ e.stopPropagation(); });
 function startShow(fromTime){
   revealAt = store.time;
   revealed = false;
