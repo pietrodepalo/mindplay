@@ -84,15 +84,12 @@ input[type=number]{font-variant-numeric:tabular-nums}
 #stage video{width:100%;height:100%;display:block;background:#000}
 #reveal{
   position:absolute;
-  /* centro del foglio ~46%/47% (sesta ripresa: blocchetto al muro).
-     La scritta appare a 10,0 s, quando lui indica il foglio col pennarello,
-     e resta fino alla fine. Il muro è fermo, la scritta resta ferma.
-     La posizione è fissa, calibrata per il video (46%/47%, sesta ripresa):
-     i campi Posizione orizzontale/verticale sono stati tolti dalle
-     impostazioni il 30/12 sera perché la posizione ora è giusta e non
-     serve più regolarla. Se un video nuovo ha il foglio in un altro punto,
-     la posizione si cambia qui nel codice (store.posX/posY) e con una
-     migrazione, come per le riprese precedenti. */
+  /* posizione e tempo della scritta: dalla 1.1.0 sono PER VIDEO
+     (store.videos[attivo].posX/posY/time) e si regolano dalle impostazioni
+     o con la calibrazione a tocco. Video 1 (sesta ripresa, blocchetto al
+     muro): foglio 46%/47%, scritta a 10,0 s quando lui indica il foglio.
+     Video 2 (terza ripresa): foglio 44%/42%, scritta a 19,5 s.
+     Il muro è fermo, la scritta resta ferma. */
   left:46%;top:47%;
   transform:translate(-50%,-50%) rotate(-2deg);
   width:19%;
@@ -130,6 +127,30 @@ input[type=number]{font-variant-numeric:tabular-nums}
   cursor:pointer;
 }
 #seek{flex:1;height:26px;accent-color:#ffffff;cursor:pointer}
+
+/* ---- scelta del video ---- */
+#videoPick{display:flex;flex-wrap:wrap;gap:8px}
+#videoPick button{background:#171724;border:1px solid #2c2c40;color:#fff;border-radius:12px;padding:11px 14px;font-size:16px;cursor:pointer}
+#videoPick button.on{border-color:#5b5bd6;background:#23234a}
+#videoPick button .del{margin-left:8px;color:#ff8a9a;font-size:14px}
+#videoErr{display:none;margin-top:10px;padding:12px;border-radius:12px;background:#3a1620;border:1px solid #7a2a3a;color:#ffb3c0;font-size:14px;line-height:1.45}
+/* ---- calibrazione a tocco ---- */
+#calStage{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;margin-top:8px}
+#calStage video{width:100%;height:100%;display:block}
+#calReveal{
+  position:absolute;transform:translate(-50%,-50%) rotate(-2deg);
+  width:19%;max-height:24%;
+  display:flex;align-items:center;justify-content:center;text-align:center;
+  color:#16162a;font-family:'Caveat',cursive;font-weight:500;line-height:1.05;
+  white-space:pre-wrap;word-break:break-word;overflow:hidden;
+  pointer-events:none;user-select:none;
+}
+#calReveal.print{font-family:'Patrick Hand',cursive;font-weight:400;letter-spacing:.5px}
+#calReveal.mine{font-family:'Pietro Handwriting',cursive;font-weight:400}
+.calrow{display:flex;gap:10px;margin-top:10px;align-items:center}
+.calbtn{flex:0 0 auto;min-width:48px;height:48px;border-radius:12px;background:#171724;border:1px solid #2c2c40;color:#fff;font-size:16px;cursor:pointer}
+.calbtn.wide{flex:1;padding:0 14px}
+#calSeek{flex:1;height:26px;accent-color:#ffffff;cursor:pointer;min-width:0}
 </style>
 </head>
 <body>
@@ -150,18 +171,45 @@ input[type=number]{font-variant-numeric:tabular-nums}
     <button type="button" id="fontPrint"><span class="ex-print">STAMPATELLO</span><br>normale</button>
   </div>
 
+  <label>Video</label>
+  <div id="videoPick"></div>
+  <div class="hint">Ogni video si ricorda le sue impostazioni (tempo, grandezza, posizione). Quello scelto qui è quello che parte in Spettacolo.</div>
+  <label for="uploadVideo" class="ghostbtn" style="display:block;text-align:center">+ Carica video dal telefono</label>
+  <input type="file" id="uploadVideo" accept="video/*" style="display:none">
+  <div id="videoErr"></div>
+
   <label for="revealTime">Comparsa della scritta (secondi)</label>
   <input type="number" id="revealTime" min="0" max="15" step="0.1" value="10.0" inputmode="decimal">
-  <div class="hint">La scritta appare mentre sei davanti al foglio (intorno ai 19-20 secondi): quando ti sposti, è già lì e resta fino alla fine. Se cambi video, regola qui il momento giusto.</div>
+  <div class="hint">La scritta resta fino alla fine del video. Regola qui il momento giusto per il video scelto qui sopra.</div>
 
   <label for="revealSize">Grandezza della scritta</label>
   <input type="number" id="revealSize" min="30" max="200" step="5" value="100" inputmode="decimal">
   <div class="hint">100 = normale. Più piccola: 80 o 70. Più grande: 120 o 150.</div>
 
+  <label for="revealPosX">Posizione orizzontale</label>
+  <input type="number" id="revealPosX" min="30" max="60" step="1" value="46" inputmode="decimal">
+  <div class="hint">46 = centro del foglio del Video 1. Più piccolo = più a sinistra, più grande = più a destra. Vale solo per il video scelto.</div>
+
+  <label for="revealPosY">Posizione verticale</label>
+  <input type="number" id="revealPosY" min="25" max="75" step="1" value="47" inputmode="decimal">
+  <div class="hint">47 = centro del foglio del Video 1. Più piccolo = più in alto, più grande = più in basso. Vale solo per il video scelto.</div>
+
   <button class="bigbtn" id="btnPlay" type="button">&#9654;&nbsp; Play</button>
   <button class="ghostbtn" id="btnPreview" type="button">Anteprima scritta (controlla la posizione)</button>
 
-  <div class="foot">MindPlay — versione 1.0.21</div>
+  <label>Calibra questo video</label>
+  <div id="calStage">
+    <video id="calVideo" playsinline preload="auto"></video>
+    <div id="calReveal"></div>
+  </div>
+  <div class="calrow">
+    <button type="button" id="calPlay" class="calbtn">&#9654;</button>
+    <input type="range" id="calSeek" min="0" max="15" step="0.1" value="0" aria-label="Vai avanti o indietro nel video">
+    <button type="button" id="calMark" class="calbtn wide">Segna il momento</button>
+  </div>
+  <div class="hint">Metti in pausa quando si vede bene il foglio e tocca il centro del foglio: la scritta va lì e la vedi subito. Per il tempo, fai partire il video e tocca «Segna il momento» quando vuoi che esca la scritta. Vale solo per il video scelto qui sopra.</div>
+
+  <div class="foot">MindPlay — versione 1.1.0</div>
 </div>
 
 <!-- ============ MODALITÀ SPETTACOLO ============ -->
@@ -175,86 +223,330 @@ input[type=number]{font-variant-numeric:tabular-nums}
 
 <script>
 'use strict';
-/* MindPlay 1.0.21 — la previsione appare scritta sul foglio nel video */
+/* MindPlay 1.1.0 — la previsione appare scritta sul foglio nel video */
 var $ = function(id){ return document.getElementById(id); };
 
 /* ---------- impostazioni salvate sul telefono ---------- */
 /* 'mine' = la calligrafia vera di Pietro (predefinita dalla 1.0.10);
-   'hand' = Caveat, 'print' = Patrick Hand.
-   Calibrazione per la SESTA ripresa (1.0.17, video b9fb9da8):
-   blocchetto appeso al muro, lui di fianco col pennarello, indica il
-   foglio a ~10 s e dice la chiusura. Niente telo nero in questo video:
-   la scritta appare quando lui indica (10,0 s) e resta fino alla fine.
-   Foglio al 46%/47% (foglio 12,7% largo, come la terza ripresa).
-   Il muro è fermo, quindi la scritta NON segue niente (il follow della
-   quinta ripresa, blocchetto in mano, è tolto: su un foglio fermo la
-   scritta ferma è quella giusta). */
-var store = { font:'mine', time:10.0, size:100, posX:46, posY:47, v:8 };
+   'hand' = Caveat, 'print' = Patrick Hand. Il carattere e la previsione
+   sono CONDIVISI (uguali per tutti i video).
+   Dalla 1.1.0 ogni video ha le SUE impostazioni (tempo, grandezza,
+   posizione): videos.v1 = sesta ripresa (video.mp4), videos.v2 = terza
+   ripresa (video2.mp4), 'c...' = video caricati da Pietro (in IndexedDB).
+   Calibrazioni: SESTA ripresa (1.0.17): blocchetto appeso al muro, lui di
+   fianco col pennarello, indica il foglio a ~10 s. Foglio al 46%/47%.
+   Il muro è fermo, quindi la scritta NON segue niente.
+   TERZA ripresa: blocchetto appeso al muro, lui scrive di spalle (12-20 s),
+   si gira a ~21 s e indica il foglio. Foglio al 44%/42%, scritta a 19,5 s. */
+function normVideo(v, def){
+  var o = { time:def.time, size:def.size, posX:def.posX, posY:def.posY };
+  if(v && typeof v.time==='number' && v.time>=0 && v.time<=60) o.time = v.time;
+  if(v && typeof v.size==='number' && v.size>=30 && v.size<=200) o.size = v.size;
+  if(v && typeof v.posX==='number' && v.posX>=30 && v.posX<=60) o.posX = v.posX;
+  if(v && typeof v.posY==='number' && v.posY>=25 && v.posY<=75) o.posY = v.posY;
+  return o;
+}
+function cur(){ return store.videos[store.active] || store.videos.v1; }
+var store = { font:'mine', v:9, active:'v1', videos:{
+  v1:{ time:10.0, size:100, posX:46, posY:47 },
+  v2:{ time:19.5, size:100, posX:44, posY:42 }
+}, custom:[] };
 try{
   var saved = JSON.parse(localStorage.getItem('mindplay') || '{}');
   if(saved.font==='print' || saved.font==='hand' || saved.font==='mine') store.font = saved.font;
-  if(typeof saved.time==='number' && saved.time>=0 && saved.time<=29) store.time = saved.time;
-  if(typeof saved.size==='number' && saved.size>=30 && saved.size<=200) store.size = saved.size;
-  if(typeof saved.posX==='number' && saved.posX>=30 && saved.posX<=60) store.posX = saved.posX;
-  if(typeof saved.posY==='number' && saved.posY>=25 && saved.posY<=75) store.posY = saved.posY;
-  /* migrazioni una tantum: alla 1.0.10 chi aveva il vecchio predefinito
-     ('hand', mai scelto di proposito) passa alla calligrafia vera di Pietro
-     (chi aveva scelto 'print' lo tiene); alla 1.0.12 il video è cambiato
-     (quarta ripresa: foglio più in basso, scritta a 21 s), quindi la
-     posizione e il tempo vecchi si azzerano ai nuovi valori; alla 1.0.13
-     solo il tempo cambia (21 s -> 22,2 s, la faccia copriva il foglio
-     mentre si girava) — il carattere, la grandezza e la posizione restano;
-     alla 1.0.14 torna la TERZA ripresa (foglio 44/42, scritta a 19,5 s),
-     quindi posizione e tempo si azzerano di nuovo ai valori della terza;
-     alla 1.0.15 arriva la QUINTA ripresa (blocchetto in mano, foglio
-     50/64, scritta a 21 s) — posizione e tempo si azzerano ai nuovi valori.
-     ATTENZIONE (bug trovato nella 1.0.16): prima le condizioni erano
-     "saved.v !== N", che è vero anche per le versioni NUOVE (6 !== 3 è vero),
-     così a ogni apertura le migrazioni vecchie riscrivevano posizione e
-     tempo ai valori vecchi (44/42, 19,5 s) e cancellavano le regolazioni
-     di Pietro. Ora sono "sv < N" (sv = versione salvata, 0 se manca):
-     una migrazione scatta solo se la versione salvata è PIÙ VECCHIA di N.
-     Alla 1.0.16 (v:7) posizione e tempo tornano ai valori giusti della
-     quinta ripresa (50/64, 21 s) e poi restano quelli che imposta Pietro.
-     Alla 1.0.17 arriva la SESTA ripresa (blocchetto al muro, foglio 46/47,
-     scritta a 10 s quando lui indica) — posizione e tempo si azzerano
-     ai nuovi valori; il follow della quinta ripresa è tolto (il muro è fermo). */
+  if(Array.isArray(saved.custom)) store.custom = saved.custom.filter(function(c){ return c && c.id && c.name; });
   var sv = (typeof saved.v === 'number') ? saved.v : 0;
   var migrated = false;
-  if(sv < 2 && saved.font !== 'print'){ store.font = 'mine'; migrated = true; }
-  if(sv < 3){ store.posX = 44; store.posY = 47; store.time = 21.0; migrated = true; }
-  if(sv < 4){ store.time = 22.2; migrated = true; }
-  if(sv < 5){ store.posX = 44; store.posY = 42; store.time = 19.5; migrated = true; }
-  if(sv < 6){ store.posX = 50; store.posY = 64; store.time = 21.0; migrated = true; }
-  if(sv < 7){ store.posX = 50; store.posY = 64; store.time = 21.0; migrated = true; }
-  if(sv < 8){ store.posX = 46; store.posY = 47; store.time = 10.0; migrated = true; }
+  if(sv < 9){
+    /* prima della 1.1.0 c'era un solo video (sesta ripresa): i suoi valori
+       (tempo, grandezza, posizione) stanno al livello superiore dello store.
+       Si conservano così come sono — compreso il tempo 0 che Pietro ha
+       impostato lui — e diventano le impostazioni del Video 1. La terza
+       ripresa diventa il Video 2 (foglio 44/42, scritta a 19,5 s, stessa
+       grandezza del Video 1). Le vecchie migrazioni (sv < 2..8) girano
+       prima sui valori vecchi, con la regola "sv < N" (la 1.0.16 aveva
+       trovato il bug del "!==" che riscriveva tutto a ogni apertura). */
+    var t = 10.0, sz = 100, px = 46, py = 47;
+    if(typeof saved.time==='number' && saved.time>=0 && saved.time<=29) t = saved.time;
+    if(typeof saved.size==='number' && saved.size>=30 && saved.size<=200) sz = saved.size;
+    if(typeof saved.posX==='number' && saved.posX>=30 && saved.posX<=60) px = saved.posX;
+    if(typeof saved.posY==='number' && saved.posY>=25 && saved.posY<=75) py = saved.posY;
+    if(sv < 2 && saved.font !== 'print'){ store.font = 'mine'; }
+    if(sv < 3){ px = 44; py = 47; t = 21.0; }
+    if(sv < 4){ t = 22.2; }
+    if(sv < 5){ px = 44; py = 42; t = 19.5; }
+    if(sv < 6){ px = 50; py = 64; t = 21.0; }
+    if(sv < 7){ px = 50; py = 64; t = 21.0; }
+    if(sv < 8){ px = 46; py = 47; t = 10.0; }
+    store.videos.v1 = { time:t, size:sz, posX:px, posY:py };
+    store.videos.v2 = { time:19.5, size:sz, posX:44, posY:42 };
+    store.active = 'v1';
+    migrated = true;
+  } else {
+    /* dalla 1.1.0: impostazioni per video */
+    if(saved.videos){
+      if(saved.videos.v1) store.videos.v1 = normVideo(saved.videos.v1, store.videos.v1);
+      if(saved.videos.v2) store.videos.v2 = normVideo(saved.videos.v2, store.videos.v2);
+      for(var k in saved.videos){
+        if(k!=='v1' && k!=='v2' && saved.videos[k] && store.custom.some(function(c){ return c.id===k; })){
+          store.videos[k] = normVideo(saved.videos[k], { time:10.0, size:100, posX:50, posY:50 });
+        }
+      }
+    }
+    if(saved.active && store.videos[saved.active]) store.active = saved.active;
+  }
   if(migrated){ try{ localStorage.setItem('mindplay', JSON.stringify(store)); }catch(e){} }
 }catch(e){}
 function saveStore(){
   try{ localStorage.setItem('mindplay', JSON.stringify(store)); }catch(e){}
 }
 /* la posizione della scritta sul foglio: si regola dalle impostazioni */
+/* la posizione della scritta sul foglio: è quella del video attivo */
 function applyRevealPos(){
-  $('reveal').style.left = store.posX + '%';
-  $('reveal').style.top = store.posY + '%';
+  var c = cur();
+  $('reveal').style.left = c.posX + '%';
+  $('reveal').style.top = c.posY + '%';
 }
-$('revealTime').value = store.time.toFixed(1);
-$('revealSize').value = store.size;
-applyRevealPos();
+function renderSettings(){
+  var c = cur();
+  $('revealTime').value = c.time.toFixed(1);
+  $('revealSize').value = c.size;
+  $('revealPosX').value = c.posX;
+  $('revealPosY').value = c.posY;
+  applyRevealPos();
+  renderVideoPick();
+  updateCalMarker();
+}
+function videoName(id){
+  if(id==='v1') return 'Video 1';
+  if(id==='v2') return 'Video 2';
+  var f = store.custom.filter(function(c){ return c.id===id; })[0];
+  return f ? f.name : id;
+}
+function renderVideoPick(){
+  var box = $('videoPick');
+  box.innerHTML = '';
+  var ids = ['v1', 'v2'].concat(store.custom.map(function(c){ return c.id; }));
+  ids.forEach(function(id){
+    if(!store.videos[id]) return;
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = videoName(id);
+    if(id===store.active) b.className = 'on';
+    if(id!=='v1' && id!=='v2'){
+      var d = document.createElement('span');
+      d.className = 'del';
+      d.textContent = ' ✕';
+      d.title = 'Elimina questo video';
+      d.onclick = function(ev){
+        ev.stopPropagation();
+        if(confirm('Eliminare "' + videoName(id) + '"?')) deleteVideo(id);
+      };
+      b.appendChild(d);
+    }
+    b.onclick = function(){ selectVideo(id); };
+    box.appendChild(b);
+  });
+}
+function selectVideo(id){
+  if(!store.videos[id] || id===store.active) return;
+  store.active = id;
+  saveStore();
+  renderSettings();
+  loadActiveVideo();
+}
+function nextVideoNumber(){
+  var used = {1:true, 2:true};
+  store.custom.forEach(function(c){
+    var m = /^Video (\d+)$/.exec(c.name);
+    if(m) used[parseInt(m[1], 10)] = true;
+  });
+  var n = 3;
+  while(used[n]) n++;
+  return n;
+}
+function deleteVideo(id){
+  if(id==='v1' || id==='v2') return;
+  openIDB().then(function(db){
+    var tx = db.transaction('videos', 'readwrite');
+    tx.objectStore('videos').delete(id);
+  }).catch(function(){});
+  delete store.videos[id];
+  store.custom = store.custom.filter(function(c){ return c.id!==id; });
+  if(store.active===id) store.active = 'v1';
+  saveStore();
+  renderSettings();
+  loadActiveVideo();
+}
+
+/* ---------- video caricati da Pietro: IndexedDB ---------- */
+var idbPromise = null;
+function openIDB(){
+  if(idbPromise) return idbPromise;
+  idbPromise = new Promise(function(res, rej){
+    var rq = indexedDB.open('mindplay', 1);
+    rq.onupgradeneeded = function(){ rq.result.createObjectStore('videos'); };
+    rq.onsuccess = function(){ res(rq.result); };
+    rq.onerror = function(){ idbPromise = null; rej(rq.error); };
+  });
+  return idbPromise;
+}
+var currentBlobUrl = null;
+var currentSrc = '';
+var activeVideoPromise = null;
+var durations = {};
+function builtinSrc(id){ return id==='v2' ? 'video2.mp4' : 'video.mp4'; }
+function setVideoSrc(src){
+  if(currentSrc === src) return;
+  currentSrc = src;
+  video.src = src;
+  video.load();
+  var cv = $('calVideo');
+  if(cv){ cv.src = src; cv.load(); }
+}
+function showVideoErr(msg){
+  var e = $('videoErr');
+  e.textContent = msg;
+  e.style.display = 'block';
+}
+function hideVideoErr(){ $('videoErr').style.display = 'none'; }
+function loadActiveVideo(){
+  var id = store.active;
+  hideVideoErr();
+  if(id==='v1' || id==='v2'){
+    if(currentBlobUrl){ URL.revokeObjectURL(currentBlobUrl); currentBlobUrl = null; }
+    setVideoSrc(builtinSrc(id));
+    activeVideoPromise = Promise.resolve();
+    return activeVideoPromise;
+  }
+  activeVideoPromise = openIDB().then(function(db){
+    return new Promise(function(res, rej){
+      var tx = db.transaction('videos', 'readonly');
+      var rq = tx.objectStore('videos').get(id);
+      rq.onsuccess = function(){ res(rq.result); };
+      rq.onerror = function(){ rej(rq.error); };
+    });
+  }).then(function(blob){
+    if(!blob) throw new Error('video non trovato');
+    if(currentBlobUrl) URL.revokeObjectURL(currentBlobUrl);
+    currentBlobUrl = URL.createObjectURL(blob);
+    setVideoSrc(currentBlobUrl);
+  }).catch(function(){
+    showVideoErr('Questo video non si apre. Riprova a caricarlo.');
+  });
+  return activeVideoPromise;
+}
+$('uploadVideo').addEventListener('change', function(){
+  var f = this.files && this.files[0];
+  this.value = '';
+  if(!f) return;
+  var n = nextVideoNumber();
+  var id = 'c' + Date.now();
+  openIDB().then(function(db){
+    return new Promise(function(res, rej){
+      var tx = db.transaction('videos', 'readwrite');
+      tx.objectStore('videos').put(f, id);
+      tx.oncomplete = function(){ res(); };
+      tx.onerror = function(){ rej(tx.error); };
+    });
+  }).then(function(){
+    store.custom.push({ id:id, name:'Video ' + n });
+    store.videos[id] = { time:10.0, size:cur().size, posX:50, posY:50 };
+    store.active = id;
+    saveStore();
+    renderSettings();
+    return loadActiveVideo();
+  }).catch(function(){
+    showVideoErr('Non sono riuscito a salvare il video sul telefono. Riprova.');
+  });
+});
+
+/* ---------- calibrazione a tocco ---------- */
+var calSeeking = false;
+function updateCalMarker(){
+  var c = cur();
+  var m = $('calReveal');
+  var t = ($('prediction').value || '').trim();
+  m.textContent = (t ? t : 'Prova').split(/\s+/).join('\n');
+  m.classList.toggle('print', store.font==='print');
+  m.classList.toggle('mine', store.font==='mine');
+  m.style.left = c.posX + '%';
+  m.style.top = c.posY + '%';
+  calFit();
+}
+function calFit(){
+  var stage = $('calStage');
+  var w = stage.clientWidth, h = stage.clientHeight;
+  if(!w || !h) return;
+  measureFit($('calReveal'), w, h);
+}
+$('calStage').addEventListener('pointerdown', function(e){
+  var r = $('calStage').getBoundingClientRect();
+  var x = (e.clientX - r.left) / r.width * 100;
+  var y = (e.clientY - r.top) / r.height * 100;
+  var c = cur();
+  c.posX = Math.max(30, Math.min(60, Math.round(x)));
+  c.posY = Math.max(25, Math.min(75, Math.round(y)));
+  saveStore();
+  renderSettings();
+});
+$('calPlay').addEventListener('click', function(){
+  var cv = $('calVideo');
+  if(cv.paused){ var p = cv.play(); if(p && p.catch) p.catch(function(){}); }
+  else cv.pause();
+});
+$('calVideo').addEventListener('play', function(){ $('calPlay').textContent = '❚❚'; });
+$('calVideo').addEventListener('pause', function(){ $('calPlay').textContent = '▶'; });
+$('calVideo').addEventListener('ended', function(){ $('calPlay').textContent = '▶'; });
+$('calVideo').addEventListener('loadedmetadata', function(){
+  var cv = $('calVideo');
+  $('calSeek').max = cv.duration || 15;
+  if(cv.duration && cv.duration > 0){
+    durations[store.active] = cv.duration;
+    $('revealTime').max = cv.duration;
+  }
+});
+$('calVideo').addEventListener('timeupdate', function(){
+  if(!calSeeking) $('calSeek').value = $('calVideo').currentTime;
+});
+$('calVideo').addEventListener('error', function(){
+  if(store.active!=='v1' && store.active!=='v2'){
+    showVideoErr('Questo video non si apre su questo telefono (formato non supportato). Registralo di nuovo, o convertilo in H.264, e ricaricalo.');
+  }
+});
+$('calSeek').addEventListener('input', function(){
+  $('calVideo').currentTime = parseFloat($('calSeek').value);
+});
+$('calSeek').addEventListener('pointerdown', function(){ calSeeking = true; });
+window.addEventListener('pointerup', function(){ calSeeking = false; });
+$('calMark').addEventListener('click', function(){
+  var t = $('calVideo').currentTime || 0;
+  var mx = maxTime();
+  var c = cur();
+  c.time = Math.max(0, Math.min(mx, Math.round(t * 10) / 10));
+  saveStore();
+  renderSettings();
+});
+$('prediction').addEventListener('input', updateCalMarker);
 function renderFontPick(){
   $('fontMine').classList.toggle('on', store.font==='mine');
   $('fontHand').classList.toggle('on', store.font==='hand');
   $('fontPrint').classList.toggle('on', store.font==='print');
 }
 renderFontPick();
-$('fontMine').onclick = function(){ store.font='mine'; renderFontPick(); saveStore(); };
-$('fontHand').onclick = function(){ store.font='hand'; renderFontPick(); saveStore(); };
-$('fontPrint').onclick = function(){ store.font='print'; renderFontPick(); saveStore(); };
+$('fontMine').onclick = function(){ store.font='mine'; renderFontPick(); updateCalMarker(); saveStore(); };
+$('fontHand').onclick = function(){ store.font='hand'; renderFontPick(); updateCalMarker(); saveStore(); };
+$('fontPrint').onclick = function(){ store.font='print'; renderFontPick(); updateCalMarker(); saveStore(); };
+function maxTime(){
+  var d = durations[store.active];
+  return (d && d > 0) ? d : 29;
+}
 $('revealTime').addEventListener('change', function(){
   var t = parseFloat($('revealTime').value);
   if(isNaN(t) || t<0) t = 0;
-  if(t>29) t = 29;
-  store.time = t;
+  var mx = maxTime();
+  if(t>mx) t = mx;
+  cur().time = t;
   $('revealTime').value = t.toFixed(1);
   saveStore();
 });
@@ -262,9 +554,31 @@ $('revealSize').addEventListener('change', function(){
   var s = parseInt($('revealSize').value, 10);
   if(isNaN(s) || s<30) s = 30;
   if(s>200) s = 200;
-  store.size = s;
+  cur().size = s;
   $('revealSize').value = s;
   saveStore();
+  if($('show').classList.contains('active')) fitReveal();
+  updateCalMarker();
+});
+$('revealPosX').addEventListener('change', function(){
+  var x = parseInt($('revealPosX').value, 10);
+  if(isNaN(x) || x<30) x = 30;
+  if(x>60) x = 60;
+  cur().posX = x;
+  $('revealPosX').value = x;
+  saveStore();
+  applyRevealPos();
+  updateCalMarker();
+});
+$('revealPosY').addEventListener('change', function(){
+  var y = parseInt($('revealPosY').value, 10);
+  if(isNaN(y) || y<25) y = 25;
+  if(y>75) y = 75;
+  cur().posY = y;
+  $('revealPosY').value = y;
+  saveStore();
+  applyRevealPos();
+  updateCalMarker();
 });
 
 /* ---------- schermo intero ---------- */
@@ -282,13 +596,13 @@ function goFullscreen(){
 }
 
 /* ---------- la scritta sul foglio ---------- */
-/* Posizione misurata sui fotogrammi del video attuale (foglio appeso al muro,
-   fermo e di fronte alla camera dall'inizio alla fine):
-   centro del foglio a circa il 44% della larghezza e il 42% dell'altezza
-   del fotogramma; foglio verticale, inclinazione 0 gradi. La scritta
-   compare a ~19,5 s, mentre la testa di Pietro copre il foglio (è davanti
-   al blocchetto a 19-20 s): quando si sposta, la scritta è già lì e resta
-   fino alla fine del video. */
+/* Posizioni misurate sui fotogrammi (dalla 1.1.0 sono impostazioni per
+   video, in store.videos): Video 2, terza ripresa — foglio appeso al muro,
+   fermo e di fronte alla camera, centro ~44%/42%, inclinazione 0°; la
+   scritta compare a ~19,5 s, mentre la testa di Pietro copre il foglio
+   (è davanti al blocchetto a 19-20 s): quando si sposta, la scritta è già
+   lì e resta fino alla fine. Video 1, sesta ripresa: foglio 46%/47%,
+   scritta a 10,0 s quando lui indica il foglio. */
 /* Misura con canvas: il vecchio controllo con scrollWidth era sbagliato —
    scrollWidth non scende mai sotto la larghezza del riquadro (19%), mentre
    il limite è l'11,5%, così il ciclo rimpiccioliva il carattere 40 volte
@@ -300,15 +614,18 @@ function textWidthPx(text, size, weight, family){
 }
 function fitReveal(){
   var stage = $('stage');
-  var box = $('reveal');
   var stageW = stage.clientWidth;
   var stageH = stage.clientHeight;
   if(!stageW || !stageH) return;
-  /* la scritta sta al centro del foglio: ogni riga larga al massimo
-     il 7% del palco (prima era l'11,5%, troppo larga, usciva dai lati).
-     Due parole vanno su due righe (una sopra, una sotto), quindi le righe
-     sono quelle vere del testo, non una stima */
-  var scale = (store.size || 100) / 100;
+  measureFit($('reveal'), stageW, stageH);
+}
+/* misura la scritta in un riquadro di larghezza stageW: ogni riga larga al
+   massimo il 7% del palco (prima era l'11,5%, troppo larga, usciva dai
+   lati). Due parole vanno su due righe (una sopra, una sotto), quindi le
+   righe sono quelle vere del testo, non una stima. Usata sia in Spettacolo
+   sia nell'anteprima di calibrazione (che è più piccola). */
+function measureFit(box, stageW, stageH){
+  var scale = (cur().size || 100) / 100;
   var maxW = stageW * 0.07 * scale;
   var maxH = stageH * 0.24;               /* altezza massima della scritta */
   var isPrint = store.font==='print';
@@ -392,6 +709,17 @@ video.addEventListener('timeupdate', function(){
 var seeking = false;
 video.addEventListener('loadedmetadata', function(){
   $('seek').max = video.duration || 29.5;
+  if(video.duration && video.duration > 0){
+    durations[store.active] = video.duration;
+    $('revealTime').max = video.duration;
+  }
+});
+video.addEventListener('error', function(){
+  /* i video inclusi sono H.264 verificati: l'errore può venire solo
+     da un video caricato da Pietro (es. HEVC non supportato) */
+  if(store.active!=='v1' && store.active!=='v2'){
+    showVideoErr('Questo video non si apre su questo telefono (formato non supportato). Registralo di nuovo, o convertilo in H.264, e ricaricalo.');
+  }
 });
 var seekEl = $('seek');
 seekEl.addEventListener('input', function(){
@@ -433,7 +761,10 @@ video.addEventListener('pause', updatePlayBtn);
 video.addEventListener('ended', updatePlayBtn);
 
 function startShow(fromTime){
-  revealAt = store.time;
+  /* il video attivo potrebbe stare ancora caricando da IndexedDB:
+     si parte solo quando è pronto */
+  var run = function(){
+  revealAt = cur().time;
   revealed = false;
   showScreen('show');
   /* prepareReveal DOPO aver mostrato Spettacolo: fitReveal misura
@@ -451,6 +782,9 @@ function startShow(fromTime){
     revealed = true;
     $('reveal').classList.add('visible');
   }
+  };
+  if(activeVideoPromise && activeVideoPromise.then){ activeVideoPromise.then(run); }
+  else run();
 }
 function endShow(){
   cancelAnimationFrame(rafId);
@@ -484,7 +818,7 @@ $('btnPreview').onclick = function(){
     return;
   }
   /* parte 1 secondo prima della comparsa: si controlla la posizione sul foglio */
-  startShow(Math.max(0, store.time - 1));
+  startShow(Math.max(0, cur().time - 1));
 };
 
 /* ---------- uscita: tre tocchi ovunque in Spettacolo ---------- */
@@ -498,6 +832,10 @@ $('show').addEventListener('pointerdown', function(){
 window.addEventListener('resize', function(){
   if($('show').classList.contains('active')) fitReveal();
 });
+
+/* ---------- avvio ---------- */
+renderSettings();
+loadActiveVideo();
 
 /* ---------- offline ---------- */
 if('serviceWorker' in navigator){
