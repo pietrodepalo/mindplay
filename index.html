@@ -18,6 +18,14 @@
   font-display:swap;
   src:url('caveat-latin.woff2') format('woff2');
 }
+/* stampatello scritto a mano (prima era Arial: sembrava stampato dal computer) */
+@font-face{
+  font-family:'Patrick Hand';
+  font-style:normal;
+  font-weight:400;
+  font-display:swap;
+  src:url('patrick-hand-latin.woff2') format('woff2');
+}
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;background:#0b0b12;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow:hidden;touch-action:manipulation}
 .screen{display:none;height:100%;flex-direction:column}
@@ -42,7 +50,7 @@ input[type=number]{font-variant-numeric:tabular-nums}
 }
 .fontpick button.on{border-color:#5b5bd6;background:#23234a}
 .fontpick .ex-call{font-family:'Caveat',cursive;font-size:26px;font-weight:700;line-height:1}
-.fontpick .ex-print{font-size:20px;font-weight:700;letter-spacing:1px}
+.fontpick .ex-print{font-family:'Patrick Hand',cursive;font-size:20px;font-weight:400;letter-spacing:1px}
 .bigbtn{
   width:100%;margin-top:26px;padding:17px;border:none;border-radius:14px;
   background:#2e5bff;color:#fff;font-size:19px;font-weight:700;cursor:pointer;
@@ -89,7 +97,7 @@ input[type=number]{font-variant-numeric:tabular-nums}
   pointer-events:none;
   user-select:none;
 }
-#reveal.print{font-family:Arial,Helvetica,sans-serif;font-weight:700;letter-spacing:.5px}
+#reveal.print{font-family:'Patrick Hand',cursive;font-weight:400;letter-spacing:.5px}
 #reveal.visible{opacity:1}
 
 /* ---- barra per andare avanti/indietro nel video ---- */
@@ -137,7 +145,7 @@ input[type=number]{font-variant-numeric:tabular-nums}
   <button class="bigbtn" id="btnPlay" type="button">&#9654;&nbsp; Play</button>
   <button class="ghostbtn" id="btnPreview" type="button">Anteprima scritta (controlla la posizione)</button>
 
-  <div class="foot">MindPlay — versione 1.0.7</div>
+  <div class="foot">MindPlay — versione 1.0.8</div>
 </div>
 
 <!-- ============ MODALITÀ SPETTACOLO ============ -->
@@ -151,7 +159,7 @@ input[type=number]{font-variant-numeric:tabular-nums}
 
 <script>
 'use strict';
-/* MindPlay 1.0.7 — la previsione appare scritta sul foglio nel video */
+/* MindPlay 1.0.8 — la previsione appare scritta sul foglio nel video */
 var $ = function(id){ return document.getElementById(id); };
 
 /* ---------- impostazioni salvate sul telefono ---------- */
@@ -262,8 +270,8 @@ function fitReveal(){
   var maxW = stageW * 0.07 * scale;
   var maxH = stageH * 0.24;               /* altezza massima della scritta */
   var isPrint = store.font==='print';
-  var family = isPrint ? 'Arial, Helvetica, sans-serif' : "'Caveat', cursive";
-  var weight = isPrint ? '700' : '500';
+  var family = isPrint ? "'Patrick Hand', cursive" : "'Caveat', cursive";
+  var weight = isPrint ? '400' : '500';
   var text = box.textContent || '';
   var words = text.split(/\s+/);
   var size = stageW * 0.035 * scale;         /* partenza: 3,5% della larghezza */
