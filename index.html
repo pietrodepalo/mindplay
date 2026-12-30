@@ -68,9 +68,10 @@ input[type=number]{font-variant-numeric:tabular-nums}
 #reveal{
   position:absolute;
   /* centro del foglio ~44%, ma Pietro quando scrive copre più la parte destra:
-     la scritta sta quasi al centro, spostata verso destra (47%), così resta
-     dietro la sua testa quando è davanti al foglio */
-  left:47%;top:42%;
+     la scritta sta quasi al centro, spostata verso destra, così resta
+     dietro la sua testa quando è davanti al foglio.
+     La posizione si regola dalle impostazioni (Posizione orizzontale/verticale) */
+  left:45%;top:42%;
   transform:translate(-50%,-50%) rotate(-2deg);
   width:19%;
   max-height:24%;
@@ -125,10 +126,18 @@ input[type=number]{font-variant-numeric:tabular-nums}
   <input type="number" id="revealSize" min="30" max="200" step="5" value="100" inputmode="decimal">
   <div class="hint">100 = normale. Più piccola: 80 o 70. Più grande: 120 o 150.</div>
 
+  <label for="revealPosX">Posizione orizzontale</label>
+  <input type="number" id="revealPosX" min="30" max="60" step="1" value="45" inputmode="decimal">
+  <div class="hint">45 = quasi al centro, verso destra. Più piccolo = più a sinistra (40), più grande = più a destra (50).</div>
+
+  <label for="revealPosY">Posizione verticale</label>
+  <input type="number" id="revealPosY" min="25" max="60" step="1" value="42" inputmode="decimal">
+  <div class="hint">42 = centro del foglio. Più piccolo = più in alto (38), più grande = più in basso (46).</div>
+
   <button class="bigbtn" id="btnPlay" type="button">&#9654;&nbsp; Play</button>
   <button class="ghostbtn" id="btnPreview" type="button">Anteprima scritta (controlla la posizione)</button>
 
-  <div class="foot">MindPlay — versione 1.0.6</div>
+  <div class="foot">MindPlay — versione 1.0.7</div>
 </div>
 
 <!-- ============ MODALITÀ SPETTACOLO ============ -->
@@ -142,22 +151,32 @@ input[type=number]{font-variant-numeric:tabular-nums}
 
 <script>
 'use strict';
-/* MindPlay 1.0.6 — la previsione appare scritta sul foglio nel video */
+/* MindPlay 1.0.7 — la previsione appare scritta sul foglio nel video */
 var $ = function(id){ return document.getElementById(id); };
 
 /* ---------- impostazioni salvate sul telefono ---------- */
-var store = { font:'hand', time:19.5, size:100 };
+var store = { font:'hand', time:19.5, size:100, posX:45, posY:42 };
 try{
   var saved = JSON.parse(localStorage.getItem('mindplay') || '{}');
   if(saved.font==='print' || saved.font==='hand') store.font = saved.font;
   if(typeof saved.time==='number' && saved.time>=0 && saved.time<=29) store.time = saved.time;
   if(typeof saved.size==='number' && saved.size>=30 && saved.size<=200) store.size = saved.size;
+  if(typeof saved.posX==='number' && saved.posX>=30 && saved.posX<=60) store.posX = saved.posX;
+  if(typeof saved.posY==='number' && saved.posY>=25 && saved.posY<=60) store.posY = saved.posY;
 }catch(e){}
 function saveStore(){
   try{ localStorage.setItem('mindplay', JSON.stringify(store)); }catch(e){}
 }
+/* la posizione della scritta sul foglio: si regola dalle impostazioni */
+function applyRevealPos(){
+  $('reveal').style.left = store.posX + '%';
+  $('reveal').style.top = store.posY + '%';
+}
 $('revealTime').value = store.time.toFixed(1);
 $('revealSize').value = store.size;
+$('revealPosX').value = store.posX;
+$('revealPosY').value = store.posY;
+applyRevealPos();
 function renderFontPick(){
   $('fontHand').classList.toggle('on', store.font==='hand');
   $('fontPrint').classList.toggle('on', store.font==='print');
@@ -180,6 +199,24 @@ $('revealSize').addEventListener('change', function(){
   store.size = s;
   $('revealSize').value = s;
   saveStore();
+});
+$('revealPosX').addEventListener('change', function(){
+  var x = parseInt($('revealPosX').value, 10);
+  if(isNaN(x) || x<30) x = 30;
+  if(x>60) x = 60;
+  store.posX = x;
+  $('revealPosX').value = x;
+  saveStore();
+  applyRevealPos();
+});
+$('revealPosY').addEventListener('change', function(){
+  var y = parseInt($('revealPosY').value, 10);
+  if(isNaN(y) || y<25) y = 25;
+  if(y>60) y = 60;
+  store.posY = y;
+  $('revealPosY').value = y;
+  saveStore();
+  applyRevealPos();
 });
 
 /* ---------- schermo intero ---------- */
@@ -249,6 +286,7 @@ function prepareReveal(){
   box.textContent = text;
   box.classList.toggle('print', store.font==='print');
   box.classList.remove('visible');
+  applyRevealPos();
   /* misura dopo che il testo e il font sono applicati */
   requestAnimationFrame(fitReveal);
   /* e di nuovo quando il carattere è davvero caricato */
