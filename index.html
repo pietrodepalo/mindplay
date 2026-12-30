@@ -113,7 +113,7 @@ input[type=number]{font-variant-numeric:tabular-nums}
   <button class="bigbtn" id="btnPlay" type="button">&#9654;&nbsp; Play</button>
   <button class="ghostbtn" id="btnPreview" type="button">Anteprima scritta (controlla la posizione)</button>
 
-  <div class="foot">MindPlay — versione 1.0.3</div>
+  <div class="foot">MindPlay — versione 1.0.4</div>
 </div>
 
 <!-- ============ MODALITÀ SPETTACOLO ============ -->
@@ -126,7 +126,7 @@ input[type=number]{font-variant-numeric:tabular-nums}
 
 <script>
 'use strict';
-/* MindPlay 1.0.3 — la previsione appare scritta sul foglio nel video */
+/* MindPlay 1.0.4 — la previsione appare scritta sul foglio nel video */
 var $ = function(id){ return document.getElementById(id); };
 
 /* ---------- impostazioni salvate sul telefono ---------- */
@@ -178,18 +178,39 @@ function goFullscreen(){
    compare a ~19,5 s, mentre la testa di Pietro copre il foglio (è davanti
    al blocchetto a 19-20 s): quando si sposta, la scritta è già lì e resta
    fino alla fine del video. */
+/* Misura con canvas: il vecchio controllo con scrollWidth era sbagliato —
+   scrollWidth non scende mai sotto la larghezza del riquadro (19%), mentre
+   il limite è l'11,5%, così il ciclo rimpiccioliva il carattere 40 volte
+   fino a renderlo invisibile. La scritta c'era, ma era microscopica. */
+var measCtx = document.createElement('canvas').getContext('2d');
+function textWidthPx(text, size, family){
+  measCtx.font = '700 ' + size + 'px ' + family;
+  return measCtx.measureText(text).width;
+}
 function fitReveal(){
   var stage = $('stage');
   var box = $('reveal');
   var stageW = stage.clientWidth;
-  var maxW = stageW * 0.115;
+  var stageH = stage.clientHeight;
+  if(!stageW || !stageH) return;
+  var maxW = stageW * 0.115;              /* larghezza del foglio */
+  var maxH = stageH * 0.24;               /* altezza massima della scritta */
+  var family = store.font==='print' ? 'Arial, Helvetica, sans-serif' : "'Caveat', cursive";
+  var text = box.textContent || '';
+  var words = text.split(/\s+/);
   var size = stageW * 0.052;              /* partenza: 5,2% della larghezza */
-  box.style.fontSize = size + 'px';
   var guard = 0;
-  while(guard++ < 40 && (box.scrollWidth > maxW || box.scrollHeight > stage.clientHeight * 0.24)){
+  while(guard++ < 40){
+    var w = textWidthPx(text, size, family);
+    var longest = 0;
+    for(var i=0;i<words.length;i++){ longest = Math.max(longest, textWidthPx(words[i], size, family)); }
+    var lines = Math.max(1, Math.ceil(w / maxW));
+    var h = lines * size * 1.1;
+    if(longest <= maxW && h <= maxH) break;
     size *= 0.92;
-    box.style.fontSize = size + 'px';
+    if(size < 8) break;
   }
+  box.style.fontSize = size + 'px';
 }
 function prepareReveal(){
   var text = $('prediction').value;
@@ -199,6 +220,12 @@ function prepareReveal(){
   box.classList.remove('visible');
   /* misura dopo che il testo e il font sono applicati */
   requestAnimationFrame(fitReveal);
+  /* e di nuovo quando il carattere è davvero caricato */
+  if(document.fonts && document.fonts.ready){
+    document.fonts.ready.then(function(){
+      if($('show').classList.contains('active')) fitReveal();
+    });
+  }
 }
 
 /* ---------- riproduzione ---------- */
