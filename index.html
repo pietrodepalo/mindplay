@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>MentalPlay</title>
+<title>MindPlay</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="icon-192.png">
 <style>
@@ -67,8 +67,8 @@ input[type=number]{font-variant-numeric:tabular-nums}
 #stage video{width:100%;height:100%;display:block;background:#000}
 #reveal{
   position:absolute;
-  left:54%;top:66%;
-  transform:translate(-50%,-50%) rotate(5deg);
+  left:44%;top:42%;
+  transform:translate(-50%,-50%) rotate(0deg);
   width:19%;
   max-height:24%;
   display:flex;align-items:center;justify-content:center;
@@ -93,7 +93,7 @@ input[type=number]{font-variant-numeric:tabular-nums}
 
 <!-- ============ SCHERMATA SEGRETA (solo Pietro) ============ -->
 <div id="setup" class="screen active">
-  <h1>MentalPlay</h1>
+  <h1>MindPlay</h1>
   <div class="sub">La previsione nel video</div>
 
   <label for="prediction">Previsione — quello che ha pensato lo spettatore</label>
@@ -107,13 +107,13 @@ input[type=number]{font-variant-numeric:tabular-nums}
   </div>
 
   <label for="revealTime">Comparsa della scritta (secondi)</label>
-  <input type="number" id="revealTime" min="0" max="26" step="0.1" value="22.0" inputmode="decimal">
+  <input type="number" id="revealTime" min="0" max="29" step="0.1" value="21.5" inputmode="decimal">
   <div class="hint">La scritta appare quando il foglio è fermo di fronte alla camera. Se cambi video, regola qui il momento giusto.</div>
 
   <button class="bigbtn" id="btnPlay" type="button">&#9654;&nbsp; Play</button>
   <button class="ghostbtn" id="btnPreview" type="button">Anteprima scritta (controlla la posizione)</button>
 
-  <div class="foot">MentalPlay — versione 1.0.0</div>
+  <div class="foot">MindPlay — versione 1.0.1</div>
 </div>
 
 <!-- ============ MODALITÀ SPETTACOLO ============ -->
@@ -126,18 +126,18 @@ input[type=number]{font-variant-numeric:tabular-nums}
 
 <script>
 'use strict';
-/* MentalPlay 1.0.0 — la previsione appare scritta sul foglio nel video */
+/* MindPlay 1.0.1 — la previsione appare scritta sul foglio nel video */
 var $ = function(id){ return document.getElementById(id); };
 
 /* ---------- impostazioni salvate sul telefono ---------- */
-var store = { font:'hand', time:22.0 };
+var store = { font:'hand', time:21.5 };
 try{
-  var saved = JSON.parse(localStorage.getItem('mentalplay') || '{}');
+  var saved = JSON.parse(localStorage.getItem('mindplay') || '{}');
   if(saved.font==='print' || saved.font==='hand') store.font = saved.font;
   if(typeof saved.time==='number' && saved.time>=0 && saved.time<=26) store.time = saved.time;
 }catch(e){}
 function saveStore(){
-  try{ localStorage.setItem('mentalplay', JSON.stringify(store)); }catch(e){}
+  try{ localStorage.setItem('mindplay', JSON.stringify(store)); }catch(e){}
 }
 $('revealTime').value = store.time.toFixed(1);
 function renderFontPick(){
@@ -172,17 +172,16 @@ function goFullscreen(){
 }
 
 /* ---------- la scritta sul foglio ---------- */
-/* Posizione misurata sui fotogrammi del video attuale (foglio fermo da ~22 s):
-   centro del foglio a circa il 54% della larghezza e il 66% dell'altezza
-   del fotogramma; foglio inclinato di circa 5 gradi. Il foglio è tenuto
-   in mano e deriva leggermente (centro da ~53% a ~54,5% tra 22 e 26 s):
-   il 54% è il punto medio, così la scritta resta sul foglio per tutto
-   il tratto finale. */
+/* Posizione misurata sui fotogrammi del video attuale (foglio appeso al muro,
+   fermo e di fronte alla camera dall'inizio alla fine):
+   centro del foglio a circa il 44% della larghezza e il 42% dell'altezza
+   del fotogramma; foglio verticale, inclinazione 0 gradi. La scritta
+   compare a ~21,5 s, quando Pietro si gira e indica il foglio. */
 function fitReveal(){
   var stage = $('stage');
   var box = $('reveal');
   var stageW = stage.clientWidth;
-  var maxW = stageW * 0.19;
+  var maxW = stageW * 0.115;
   var size = stageW * 0.052;              /* partenza: 5,2% della larghezza */
   box.style.fontSize = size + 'px';
   var guard = 0;
