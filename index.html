@@ -87,7 +87,12 @@ input[type=number]{font-variant-numeric:tabular-nums}
   /* centro del foglio ~46%/47% (sesta ripresa: blocchetto al muro).
      La scritta appare a 10,0 s, quando lui indica il foglio col pennarello,
      e resta fino alla fine. Il muro è fermo, la scritta resta ferma.
-     La posizione si regola dalle impostazioni (Posizione orizzontale/verticale) */
+     La posizione è fissa, calibrata per il video (46%/47%, sesta ripresa):
+     i campi Posizione orizzontale/verticale sono stati tolti dalle
+     impostazioni il 30/12 sera perché la posizione ora è giusta e non
+     serve più regolarla. Se un video nuovo ha il foglio in un altro punto,
+     la posizione si cambia qui nel codice (store.posX/posY) e con una
+     migrazione, come per le riprese precedenti. */
   left:46%;top:47%;
   transform:translate(-50%,-50%) rotate(-2deg);
   width:19%;
@@ -153,18 +158,10 @@ input[type=number]{font-variant-numeric:tabular-nums}
   <input type="number" id="revealSize" min="30" max="200" step="5" value="100" inputmode="decimal">
   <div class="hint">100 = normale. Più piccola: 80 o 70. Più grande: 120 o 150.</div>
 
-  <label for="revealPosX">Posizione orizzontale</label>
-  <input type="number" id="revealPosX" min="30" max="60" step="1" value="46" inputmode="decimal">
-  <div class="hint">45 = quasi al centro, verso destra. Più piccolo = più a sinistra (40), più grande = più a destra (50).</div>
-
-  <label for="revealPosY">Posizione verticale</label>
-  <input type="number" id="revealPosY" min="25" max="75" step="1" value="47" inputmode="decimal">
-  <div class="hint">42 = centro del foglio. Più piccolo = più in alto (38), più grande = più in basso (46).</div>
-
   <button class="bigbtn" id="btnPlay" type="button">&#9654;&nbsp; Play</button>
   <button class="ghostbtn" id="btnPreview" type="button">Anteprima scritta (controlla la posizione)</button>
 
-  <div class="foot">MindPlay — versione 1.0.19</div>
+  <div class="foot">MindPlay — versione 1.0.20</div>
 </div>
 
 <!-- ============ MODALITÀ SPETTACOLO ============ -->
@@ -178,7 +175,7 @@ input[type=number]{font-variant-numeric:tabular-nums}
 
 <script>
 'use strict';
-/* MindPlay 1.0.19 — la previsione appare scritta sul foglio nel video */
+/* MindPlay 1.0.20 — la previsione appare scritta sul foglio nel video */
 var $ = function(id){ return document.getElementById(id); };
 
 /* ---------- impostazioni salvate sul telefono ---------- */
@@ -243,8 +240,6 @@ function applyRevealPos(){
 }
 $('revealTime').value = store.time.toFixed(1);
 $('revealSize').value = store.size;
-$('revealPosX').value = store.posX;
-$('revealPosY').value = store.posY;
 applyRevealPos();
 function renderFontPick(){
   $('fontMine').classList.toggle('on', store.font==='mine');
@@ -270,24 +265,6 @@ $('revealSize').addEventListener('change', function(){
   store.size = s;
   $('revealSize').value = s;
   saveStore();
-});
-$('revealPosX').addEventListener('change', function(){
-  var x = parseInt($('revealPosX').value, 10);
-  if(isNaN(x) || x<30) x = 30;
-  if(x>60) x = 60;
-  store.posX = x;
-  $('revealPosX').value = x;
-  saveStore();
-  applyRevealPos();
-});
-$('revealPosY').addEventListener('change', function(){
-  var y = parseInt($('revealPosY').value, 10);
-  if(isNaN(y) || y<25) y = 25;
-  if(y>75) y = 75;
-  store.posY = y;
-  $('revealPosY').value = y;
-  saveStore();
-  applyRevealPos();
 });
 
 /* ---------- schermo intero ---------- */
