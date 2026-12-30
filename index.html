@@ -84,12 +84,11 @@ input[type=number]{font-variant-numeric:tabular-nums}
 #stage video{width:100%;height:100%;display:block;background:#000}
 #reveal{
   position:absolute;
-  /* centro del foglio ~44%/47% (quarta ripresa). La scritta appare a 22,2 s,
-     quando la faccia è già fuori dal foglio: se apparisse prima, mentre lui
-     si gira, la faccia passerebbe sopra il foglio e la scritta finirebbe
-     SOPRA la sua faccia (la scritta è sopra il video, non può stare dietro).
+  /* centro del foglio ~44%/42% (terza ripresa, video rimesso nella 1.0.14).
+     La scritta appare a 19,5 s, mentre la testa copre ancora il centro del
+     foglio; lui si gira a ~21 s e il foglio è già scritto.
      La posizione si regola dalle impostazioni (Posizione orizzontale/verticale) */
-  left:44%;top:47%;
+  left:44%;top:42%;
   transform:translate(-50%,-50%) rotate(-2deg);
   width:19%;
   max-height:24%;
@@ -147,7 +146,7 @@ input[type=number]{font-variant-numeric:tabular-nums}
   </div>
 
   <label for="revealTime">Comparsa della scritta (secondi)</label>
-  <input type="number" id="revealTime" min="0" max="29" step="0.1" value="22.2" inputmode="decimal">
+  <input type="number" id="revealTime" min="0" max="29" step="0.1" value="19.5" inputmode="decimal">
   <div class="hint">La scritta appare mentre sei davanti al foglio (intorno ai 19-20 secondi): quando ti sposti, è già lì e resta fino alla fine. Se cambi video, regola qui il momento giusto.</div>
 
   <label for="revealSize">Grandezza della scritta</label>
@@ -159,13 +158,13 @@ input[type=number]{font-variant-numeric:tabular-nums}
   <div class="hint">45 = quasi al centro, verso destra. Più piccolo = più a sinistra (40), più grande = più a destra (50).</div>
 
   <label for="revealPosY">Posizione verticale</label>
-  <input type="number" id="revealPosY" min="25" max="60" step="1" value="47" inputmode="decimal">
+  <input type="number" id="revealPosY" min="25" max="60" step="1" value="42" inputmode="decimal">
   <div class="hint">42 = centro del foglio. Più piccolo = più in alto (38), più grande = più in basso (46).</div>
 
   <button class="bigbtn" id="btnPlay" type="button">&#9654;&nbsp; Play</button>
   <button class="ghostbtn" id="btnPreview" type="button">Anteprima scritta (controlla la posizione)</button>
 
-  <div class="foot">MindPlay — versione 1.0.13</div>
+  <div class="foot">MindPlay — versione 1.0.14</div>
 </div>
 
 <!-- ============ MODALITÀ SPETTACOLO ============ -->
@@ -174,23 +173,23 @@ input[type=number]{font-variant-numeric:tabular-nums}
     <video id="video" src="video.mp4" preload="auto" playsinline></video>
     <div id="reveal"></div>
   </div>
-  <div id="seekbar"><button type="button" id="playPause" aria-label="Play o pausa">▶</button><input type="range" id="seek" min="0" max="29.5" step="0.1" value="0" aria-label="Vai avanti o indietro nel video"></div>
+  <div id="seekbar"><button type="button" id="playPause" aria-label="Play o pausa">▶</button><input type="range" id="seek" min="0" max="29.6" step="0.1" value="0" aria-label="Vai avanti o indietro nel video"></div>
 </div>
 
 <script>
 'use strict';
-/* MindPlay 1.0.13 — la previsione appare scritta sul foglio nel video */
+/* MindPlay 1.0.14 — la previsione appare scritta sul foglio nel video */
 var $ = function(id){ return document.getElementById(id); };
 
 /* ---------- impostazioni salvate sul telefono ---------- */
 /* 'mine' = la calligrafia vera di Pietro (predefinita dalla 1.0.10);
    'hand' = Caveat, 'print' = Patrick Hand.
-   Calibrazione per la quarta ripresa (1.0.12): foglio al 44%/47%.
-   Comparsa a 22,2 s (1.0.13): a 21 s la scritta appariva mentre lui si
-   girava e la faccia passava sopra il foglio, così la scritta finiva
-   SOPRA la sua faccia; a 22,2 s la faccia è già fuori dal foglio e la
-   scritta appare sul foglio vuoto, un attimo prima che lui lo indichi */
-var store = { font:'mine', time:22.2, size:100, posX:44, posY:47, v:4 };
+   Calibrazione per la TERZA ripresa (1.0.14, video rimesso dopo la 1.0.13):
+   foglio al 44%/42%, scritta a 19,5 s — la testa copre il centro del
+   foglio a 19-20 s, lui si gira a ~21 s e il foglio è già scritto.
+   (La quarta ripresa è stata tolta: la scritta finiva sulla sua faccia
+   mentre si girava, e sul foglio vuoto si vedeva che appariva dopo) */
+var store = { font:'mine', time:19.5, size:100, posX:44, posY:42, v:5 };
 try{
   var saved = JSON.parse(localStorage.getItem('mindplay') || '{}');
   if(saved.font==='print' || saved.font==='hand' || saved.font==='mine') store.font = saved.font;
@@ -204,11 +203,14 @@ try{
      (quarta ripresa: foglio più in basso, scritta a 21 s), quindi la
      posizione e il tempo vecchi si azzerano ai nuovi valori; alla 1.0.13
      solo il tempo cambia (21 s -> 22,2 s, la faccia copriva il foglio
-     mentre si girava) — il carattere, la grandezza e la posizione restano */
+     mentre si girava) — il carattere, la grandezza e la posizione restano;
+     alla 1.0.14 torna la TERZA ripresa (foglio 44/42, scritta a 19,5 s),
+     quindi posizione e tempo si azzerano di nuovo ai valori della terza */
   var migrated = false;
   if(saved.v !== 2 && saved.font !== 'print'){ store.font = 'mine'; migrated = true; }
   if(saved.v !== 3){ store.posX = 44; store.posY = 47; store.time = 21.0; migrated = true; }
   if(saved.v !== 4){ store.time = 22.2; migrated = true; }
+  if(saved.v !== 5){ store.posX = 44; store.posY = 42; store.time = 19.5; migrated = true; }
   if(migrated){ try{ localStorage.setItem('mindplay', JSON.stringify(store)); }catch(e){} }
 }catch(e){}
 function saveStore(){
