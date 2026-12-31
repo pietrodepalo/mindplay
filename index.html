@@ -177,7 +177,7 @@ input[type=number]{font-variant-numeric:tabular-nums}
   <div class="hint">Per tornare qui da Spettacolo: tre tocchi sullo schermo.</div>
   <button class="ghostbtn" id="btnPreview" type="button">Anteprima scritta (controlla la posizione)</button>
 
-  <div class="foot">MindPlay — versione 1.1.7</div>
+  <div class="foot">MindPlay — versione 1.1.8</div>
 </div>
 
 <!-- ============ MODALITÀ SPETTACOLO ============ -->
@@ -191,7 +191,7 @@ input[type=number]{font-variant-numeric:tabular-nums}
 
 <script>
 'use strict';
-/* MindPlay 1.1.7 — la previsione appare scritta sul foglio nel video */
+/* MindPlay 1.1.8 — la previsione appare scritta sul foglio nel video */
 var $ = function(id){ return document.getElementById(id); };
 
 /* ---------- impostazioni salvate sul telefono ---------- */
@@ -199,10 +199,12 @@ var $ = function(id){ return document.getElementById(id); };
    'hand' = Caveat, 'print' = Patrick Hand. Il carattere e la previsione
    sono CONDIVISI (uguali per tutti i video).
    Dalla 1.1.0 ogni video ha le SUE impostazioni (tempo, grandezza,
-   posizione): dalla 1.1.4 sono solo DUE video, videos.v1 = ottava ripresa
-   (video.mp4, maglia nera), videos.v2 = sesta ripresa (video2.mp4).
-   La terza ripresa (maglia a righe, vecchio Video 2) è stata eliminata
-   nella 1.1.4 per scelta di Pietro. La posizione la imposta Harry per
+   posizione): sono solo DUE video, videos.v1 = ottava ripresa
+   (video.mp4, maglia nera), videos.v2 = nuova ripresa vestito bene
+   (video2.mp4, papillon, dalla 1.1.8). La sesta ripresa (vecchio
+   Video 2, scritta già visibile dall'inizio) è stata eliminata
+   nella 1.1.8 per scelta di Pietro; la terza ripresa (maglia a righe)
+   era stata eliminata già nella 1.1.4. La posizione la imposta Harry per
    ogni video (dalla 1.1.1 Pietro non carica più video da solo e non
    calibra più: i video gli arrivano in chat e li aggiunge Harry).
    Calibrazioni: OTTAVA ripresa (1.1.2, ora Video 1): maglia nera, foglio
@@ -222,9 +224,9 @@ function normVideo(v, def){
   return o;
 }
 function cur(){ return store.videos[store.active] || store.videos.v1; }
-var store = { font:'mine', v:11, active:'v1', videos:{
+var store = { font:'mine', v:12, active:'v1', videos:{
   v1:{ time:18.5, size:100, posX:65, posY:37 },
-  v2:{ time:10.0, size:100, posX:46, posY:47 }
+  v2:{ time:18.5, size:100, posX:66, posY:34 }
 } };
 try{
   var rawSaved = localStorage.getItem('mindplay');
@@ -287,6 +289,24 @@ try{
       if(saved.videos.v2) store.videos.v2 = normVideo(saved.videos.v2, store.videos.v2);
     }
     if(saved.active && store.videos[saved.active]) store.active = saved.active;
+  }
+  if(sv < 12 && rawSaved){
+    /* migrazione v:12 (1.1.8): il Video 2 cambia contenuto. La sesta
+       ripresa (scritta già visibile dall'inizio perché Pietro aveva
+       messo il tempo a 0) si butta; al suo posto la nuova ripresa
+       vestito bene (papillon, camicia bianca, cardigan scuro). Il
+       Video 1 (ottava ripresa, maglia nera) resta com'è, con le
+       impostazioni di Pietro. Nuova v2: tempo 18.5 s (la scritta
+       compare mentre copre il foglio, dal 16° al 26° secondo),
+       posizione 66/34 (foglio misurato sui fotogrammi), grandezza
+       presa dalla v1 (il foglio è largo uguale). Se l'attivo era v2
+       (sesta ripresa, cancellata) torna a v1. Installazione nuova:
+       i default sono già quelli giusti. */
+    var v1size = (store.videos.v1 && typeof store.videos.v1.size === 'number') ? store.videos.v1.size : 100;
+    store.videos.v2 = { time:18.5, size:v1size, posX:66, posY:34 };
+    if(store.active === 'v2') store.active = 'v1';
+    store.v = 12;
+    migrated = true;
   }
   if(migrated){ try{ localStorage.setItem('mindplay', JSON.stringify(store)); }catch(e){} }
 }catch(e){}
