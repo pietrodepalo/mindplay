@@ -167,9 +167,10 @@ input[type=number]{font-variant-numeric:tabular-nums}
   <div class="hint">100 = normale. Più piccola: 80 o 70. Più grande: 120 o 150.</div>
 
   <button class="bigbtn" id="btnPlay" type="button">&#9654;&nbsp; Play</button>
+  <div class="hint">Per tornare qui da Spettacolo: tre tocchi sullo schermo, oppure scorri due dita verso il basso.</div>
   <button class="ghostbtn" id="btnPreview" type="button">Anteprima scritta (controlla la posizione)</button>
 
-  <div class="foot">MindPlay — versione 1.1.2</div>
+  <div class="foot">MindPlay — versione 1.1.3</div>
 </div>
 
 <!-- ============ MODALITÀ SPETTACOLO ============ -->
@@ -183,7 +184,7 @@ input[type=number]{font-variant-numeric:tabular-nums}
 
 <script>
 'use strict';
-/* MindPlay 1.1.2 — la previsione appare scritta sul foglio nel video */
+/* MindPlay 1.1.3 — la previsione appare scritta sul foglio nel video */
 var $ = function(id){ return document.getElementById(id); };
 
 /* ---------- impostazioni salvate sul telefono ---------- */
@@ -590,14 +591,36 @@ $('btnPreview').onclick = function(){
   startShow(Math.max(0, cur().time - 1));
 };
 
-/* ---------- uscita: tre tocchi ovunque in Spettacolo ---------- */
+/* ---------- uscita da Spettacolo: tre tocchi o due dita giù ----------
+   Tre tocchi (entro 1,5 s) tornano alla schermata principale.
+   Finestra allargata da 0,9 s a 1,5 s (1.1.3): Pietro li faceva troppo
+   lenti e non si attivava. In più, scorrere DUE DITA verso il basso
+   (anche sulla parte vuota in alto, dove non c'è il video) torna
+   indietro da solo. Niente comandi visibili in Spettacolo: lo
+   spettatore non deve vedere come si esce. */
 var taps = [];
 $('show').addEventListener('pointerdown', function(){
   var now = Date.now();
-  taps = taps.filter(function(t){ return now - t < 900; });
+  taps = taps.filter(function(t){ return now - t < 1500; });
   taps.push(now);
   if(taps.length >= 3){ taps = []; endShow(); }
 });
+var swipeY = null;
+$('show').addEventListener('touchstart', function(e){
+  if(e.touches.length === 2){
+    var t = e.target;
+    if(t === $('seek') || t === $('playPause')){ swipeY = null; return; }
+    swipeY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+  } else {
+    swipeY = null;
+  }
+}, { passive:true });
+$('show').addEventListener('touchmove', function(e){
+  if(swipeY === null || e.touches.length !== 2) return;
+  var y = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+  if(y - swipeY > 60){ swipeY = null; endShow(); }
+}, { passive:true });
+$('show').addEventListener('touchend', function(){ swipeY = null; });
 window.addEventListener('resize', function(){
   if($('show').classList.contains('active')) fitReveal();
 });
