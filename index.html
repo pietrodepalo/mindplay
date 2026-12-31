@@ -177,7 +177,7 @@ input[type=number]{font-variant-numeric:tabular-nums}
   <div class="hint">Per tornare qui da Spettacolo: tre tocchi sullo schermo.</div>
   <button class="ghostbtn" id="btnPreview" type="button">Anteprima scritta (controlla la posizione)</button>
 
-  <div class="foot">MindPlay — versione 1.1.6</div>
+  <div class="foot">MindPlay — versione 1.1.7</div>
 </div>
 
 <!-- ============ MODALITÀ SPETTACOLO ============ -->
@@ -191,7 +191,7 @@ input[type=number]{font-variant-numeric:tabular-nums}
 
 <script>
 'use strict';
-/* MindPlay 1.1.6 — la previsione appare scritta sul foglio nel video */
+/* MindPlay 1.1.7 — la previsione appare scritta sul foglio nel video */
 var $ = function(id){ return document.getElementById(id); };
 
 /* ---------- impostazioni salvate sul telefono ---------- */
@@ -389,8 +389,9 @@ function goFullscreen(){
     var r = el.requestFullscreen ? el.requestFullscreen() : (el.webkitRequestFullscreen && el.webkitRequestFullscreen());
     if(r && r.catch) r.catch(function(){});
   }catch(e){}
-  /* niente blocco dell'orientamento: l'app segue il telefono.
-     Si apre in verticale e diventa orizzontale solo se Pietro gira il telefono */
+  /* le impostazioni seguono il telefono (verticale). Il blocco in
+     orizzontale vale solo per il video: lo fa lockLandscape() in
+     startShow, e unlockOrientation() in endShow lo toglie. */
 }
 
 /* ---------- la scritta sul foglio ---------- */
@@ -554,6 +555,26 @@ video.addEventListener('play', updatePlayBtn);
 video.addEventListener('pause', updatePlayBtn);
 video.addEventListener('ended', updatePlayBtn);
 
+/* Blocca l'orientamento in orizzontale per il video (Spettacolo):
+   le impostazioni restano in verticale (il telefono segue Pietro),
+   il video va sempre in orizzontale. Se il blocco non è permesso,
+   il video segue il telefono come prima (nessun danno). */
+function lockLandscape(){
+  try{
+    if(screen.orientation && screen.orientation.lock){
+      var p = screen.orientation.lock('landscape');
+      if(p && p.catch) p.catch(function(){});
+    }
+  }catch(e){}
+}
+function unlockOrientation(){
+  try{
+    if(screen.orientation && screen.orientation.unlock){
+      screen.orientation.unlock();
+    }
+  }catch(e){}
+}
+
 function startShow(fromTime){
   revealAt = cur().time;
   revealed = false;
@@ -562,6 +583,18 @@ function startShow(fromTime){
      la larghezza reale del palco, che da nascosto sarebbe 0 */
   prepareReveal();
   goFullscreen();
+  /* il video va sempre in orizzontale: se Pietro tiene il telefono in
+     verticale, lo schermo gira da solo. La scritta è calcolata per
+     l'orizzontale, quindi è sempre centrata e con i bordi che avanzano. */
+  lockLandscape();
+  /* rete di sicurezza: quando lo schermo gira, il ridimensionamento
+     ricalcola la grandezza (il resize lo fa già); se l'evento non
+     arriva in tempo, questo secondo calcolo dopo 500 ms rimette la
+     scritta a posto — ma solo se non è ancora visibile, così davanti
+     allo spettatore non salta mai di misura. */
+  setTimeout(function(){
+    if($('show').classList.contains('active') && !revealed) fitReveal();
+  }, 500);
   video.currentTime = fromTime;
   /* il video si apre in pausa: parte solo quando Pietro schiaccia play */
   video.pause();
@@ -579,6 +612,9 @@ function endShow(){
   video.pause();
   video.currentTime = 0;
   $('reveal').classList.remove('visible');
+  /* si torna alle impostazioni in verticale: si sblocca l'orientamento,
+     così il telefono segue di nuovo Pietro */
+  unlockOrientation();
   showScreen('setup');
   if(document.fullscreenElement){
     try{ var p = document.exitFullscreen(); if(p && p.catch) p.catch(function(){}); }catch(e){}
