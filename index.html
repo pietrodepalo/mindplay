@@ -199,12 +199,12 @@ var $ = function(id){ return document.getElementById(id); };
    'hand' = Caveat, 'print' = Patrick Hand. Il carattere e la previsione
    sono CONDIVISI (uguali per tutti i video).
    Dalla 1.1.0 ogni video ha le SUE impostazioni (tempo, grandezza,
-   posizione): sono solo DUE video, videos.v1 = ottava ripresa
-   (video.mp4, maglia nera), videos.v2 = nuova ripresa vestito bene
-   (video2.mp4, papillon, dalla 1.1.8). La sesta ripresa (vecchio
-   Video 2, scritta già visibile dall'inizio) è stata eliminata
-   nella 1.1.8 per scelta di Pietro; la terza ripresa (maglia a righe)
-   era stata eliminata già nella 1.1.4. La posizione la imposta Harry per
+   posizione): sono solo DUE video, videos.v1 = nuova ripresa vestito
+   bene (video.mp4, papillon, dalla 1.1.8), videos.v2 = ottava ripresa
+   (video2.mp4, maglia nera). La sesta ripresa (vecchio Video 2,
+   scritta già visibile dall'inizio) è stata eliminata nella 1.1.8
+   per scelta di Pietro; la terza ripresa (maglia a righe) era stata
+   eliminata già nella 1.1.4. La posizione la imposta Harry per
    ogni video (dalla 1.1.1 Pietro non carica più video da solo e non
    calibra più: i video gli arrivano in chat e li aggiunge Harry).
    Calibrazioni: OTTAVA ripresa (1.1.2, ora Video 1): maglia nera, foglio
@@ -225,8 +225,8 @@ function normVideo(v, def){
 }
 function cur(){ return store.videos[store.active] || store.videos.v1; }
 var store = { font:'mine', v:12, active:'v1', videos:{
-  v1:{ time:18.5, size:100, posX:65, posY:37 },
-  v2:{ time:18.5, size:100, posX:66, posY:34 }
+  v1:{ time:18.5, size:100, posX:66, posY:34 },
+  v2:{ time:18.5, size:100, posX:65, posY:37 }
 } };
 try{
   var rawSaved = localStorage.getItem('mindplay');
@@ -291,20 +291,22 @@ try{
     if(saved.active && store.videos[saved.active]) store.active = saved.active;
   }
   if(sv < 12 && rawSaved){
-    /* migrazione v:12 (1.1.8): il Video 2 cambia contenuto. La sesta
-       ripresa (scritta già visibile dall'inizio perché Pietro aveva
-       messo il tempo a 0) si butta; al suo posto la nuova ripresa
-       vestito bene (papillon, camicia bianca, cardigan scuro). Il
-       Video 1 (ottava ripresa, maglia nera) resta com'è, con le
-       impostazioni di Pietro. Nuova v2: tempo 18.5 s (la scritta
-       compare mentre copre il foglio, dal 16° al 26° secondo),
-       posizione 66/34 (foglio misurato sui fotogrammi), grandezza
-       presa dalla v1 (il foglio è largo uguale). Se l'attivo era v2
-       (sesta ripresa, cancellata) torna a v1. Installazione nuova:
-       i default sono già quelli giusti. */
-    var v1size = (store.videos.v1 && typeof store.videos.v1.size === 'number') ? store.videos.v1.size : 100;
-    store.videos.v2 = { time:18.5, size:v1size, posX:66, posY:34 };
-    if(store.active === 'v2') store.active = 'v1';
+    /* migrazione v:12 (1.1.8): riordino dei video. La sesta ripresa
+       (vecchio Video 2, scritta già visibile dall'inizio perché Pietro
+       aveva messo il tempo a 0) si butta. La nuova ripresa vestito bene
+       (papillon, camicia bianca, cardigan scuro) diventa il Video 1:
+       tempo 18.5 s (la scritta compare mentre copre il foglio, dal 16°
+       al 26° secondo), posizione 66/34 (foglio misurato sui
+       fotogrammi), grandezza presa dalla vecchia v1 (il foglio è largo
+       uguale). L'ottava ripresa (maglia nera, vecchio Video 1) diventa
+       il Video 2 e tiene le sue impostazioni. L'attivo diventa v1 (la
+       nuova), così Pietro la prova subito. Installazione nuova: i
+       default sono già quelli giusti. */
+    var oldV1 = store.videos.v1 || { time:18.5, size:100, posX:65, posY:37 };
+    var v1size = (typeof oldV1.size === 'number') ? oldV1.size : 100;
+    store.videos.v2 = { time:oldV1.time, size:oldV1.size, posX:oldV1.posX, posY:oldV1.posY };
+    store.videos.v1 = { time:18.5, size:v1size, posX:66, posY:34 };
+    store.active = 'v1';
     store.v = 12;
     migrated = true;
   }
