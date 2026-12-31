@@ -169,7 +169,7 @@ input[type=number]{font-variant-numeric:tabular-nums}
   <button class="bigbtn" id="btnPlay" type="button">&#9654;&nbsp; Play</button>
   <button class="ghostbtn" id="btnPreview" type="button">Anteprima scritta (controlla la posizione)</button>
 
-  <div class="foot">MindPlay — versione 1.1.1</div>
+  <div class="foot">MindPlay — versione 1.1.2</div>
 </div>
 
 <!-- ============ MODALITÀ SPETTACOLO ============ -->
@@ -183,7 +183,7 @@ input[type=number]{font-variant-numeric:tabular-nums}
 
 <script>
 'use strict';
-/* MindPlay 1.1.1 — la previsione appare scritta sul foglio nel video */
+/* MindPlay 1.1.2 — la previsione appare scritta sul foglio nel video */
 var $ = function(id){ return document.getElementById(id); };
 
 /* ---------- impostazioni salvate sul telefono ---------- */
@@ -192,26 +192,33 @@ var $ = function(id){ return document.getElementById(id); };
    sono CONDIVISI (uguali per tutti i video).
    Dalla 1.1.0 ogni video ha le SUE impostazioni (tempo, grandezza,
    posizione): videos.v1 = sesta ripresa (video.mp4), videos.v2 = terza
-   ripresa (video2.mp4). La posizione la imposta Harry per ogni video
+   ripresa (video2.mp4), videos.v3 = ottava ripresa (video3.mp4, dalla
+   1.1.2). La posizione la imposta Harry per ogni video
    (dalla 1.1.1 Pietro non carica più video da solo e non calibra più:
    i video gli arrivano in chat e li aggiunge Harry).
    Calibrazioni: SESTA ripresa (1.0.17): blocchetto appeso al muro, lui di
    fianco col pennarello, indica il foglio a ~10 s. Foglio al 46%/47%.
    Il muro è fermo, quindi la scritta NON segue niente.
    TERZA ripresa: blocchetto appeso al muro, lui scrive di spalle (12-20 s),
-   si gira a ~21 s e indica il foglio. Foglio al 44%/42%, scritta a 19,5 s. */
+   si gira a ~21 s e indica il foglio. Foglio al 44%/42%, scritta a 19,5 s.
+   OTTAVA ripresa (1.1.2): maglia nera, foglio appeso al muro a destra,
+   lui di spalle lo copre mimando di scrivere (14-23 s), si rigira a ~24 s
+   e indica il foglio a ~27 s. Foglio al 65%/37% (largo 12%), scritta a
+   18,5 s mentre la maglia nera lo copre (la scritta nera sulla maglia
+   nera non si vede, e quando si sposta è già lì). */
 function normVideo(v, def){
   var o = { time:def.time, size:def.size, posX:def.posX, posY:def.posY };
   if(v && typeof v.time==='number' && v.time>=0 && v.time<=60) o.time = v.time;
   if(v && typeof v.size==='number' && v.size>=30 && v.size<=200) o.size = v.size;
-  if(v && typeof v.posX==='number' && v.posX>=30 && v.posX<=60) o.posX = v.posX;
+  if(v && typeof v.posX==='number' && v.posX>=30 && v.posX<=70) o.posX = v.posX;
   if(v && typeof v.posY==='number' && v.posY>=25 && v.posY<=75) o.posY = v.posY;
   return o;
 }
 function cur(){ return store.videos[store.active] || store.videos.v1; }
-var store = { font:'mine', v:9, active:'v1', videos:{
+var store = { font:'mine', v:10, active:'v1', videos:{
   v1:{ time:10.0, size:100, posX:46, posY:47 },
-  v2:{ time:19.5, size:100, posX:44, posY:42 }
+  v2:{ time:19.5, size:100, posX:44, posY:42 },
+  v3:{ time:18.5, size:100, posX:65, posY:37 }
 } };
 try{
   var saved = JSON.parse(localStorage.getItem('mindplay') || '{}');
@@ -230,7 +237,7 @@ try{
     var t = 10.0, sz = 100, px = 46, py = 47;
     if(typeof saved.time==='number' && saved.time>=0 && saved.time<=29) t = saved.time;
     if(typeof saved.size==='number' && saved.size>=30 && saved.size<=200) sz = saved.size;
-    if(typeof saved.posX==='number' && saved.posX>=30 && saved.posX<=60) px = saved.posX;
+    if(typeof saved.posX==='number' && saved.posX>=30 && saved.posX<=70) px = saved.posX;
     if(typeof saved.posY==='number' && saved.posY>=25 && saved.posY<=75) py = saved.posY;
     if(sv < 2 && saved.font !== 'print'){ store.font = 'mine'; }
     if(sv < 3){ px = 44; py = 47; t = 21.0; }
@@ -241,6 +248,7 @@ try{
     if(sv < 8){ px = 46; py = 47; t = 10.0; }
     store.videos.v1 = { time:t, size:sz, posX:px, posY:py };
     store.videos.v2 = { time:19.5, size:sz, posX:44, posY:42 };
+    store.videos.v3 = { time:18.5, size:sz, posX:65, posY:37 };
     store.active = 'v1';
     migrated = true;
   } else {
@@ -248,8 +256,19 @@ try{
     if(saved.videos){
       if(saved.videos.v1) store.videos.v1 = normVideo(saved.videos.v1, store.videos.v1);
       if(saved.videos.v2) store.videos.v2 = normVideo(saved.videos.v2, store.videos.v2);
+      if(saved.videos.v3) store.videos.v3 = normVideo(saved.videos.v3, store.videos.v3);
     }
     if(saved.active && store.videos[saved.active]) store.active = saved.active;
+    if(sv < 10){
+      /* migrazione v:10 (1.1.2): aggiunge il Video 3 (ottava ripresa) senza
+         toccare v1 e v2 e senza cambiare il video attivo. La grandezza del
+         Video 3 è quella del Video 1 (quella che Pietro ha impostato lui).
+         Gira una sola volta (regola "sv < 10"). */
+      if(!saved.videos || !saved.videos.v3){
+        store.videos.v3 = { time:18.5, size:store.videos.v1.size, posX:65, posY:37 };
+      }
+      migrated = true;
+    }
   }
   if(migrated){ try{ localStorage.setItem('mindplay', JSON.stringify(store)); }catch(e){} }
 }catch(e){}
@@ -274,12 +293,13 @@ function renderSettings(){
 function videoName(id){
   if(id==='v1') return 'Video 1';
   if(id==='v2') return 'Video 2';
+  if(id==='v3') return 'Video 3';
   return id;
 }
 function renderVideoPick(){
   var box = $('videoPick');
   box.innerHTML = '';
-  ['v1', 'v2'].forEach(function(id){
+  ['v1', 'v2', 'v3'].forEach(function(id){
     if(!store.videos[id]) return;
     var b = document.createElement('button');
     b.type = 'button';
@@ -296,10 +316,10 @@ function selectVideo(id){
   renderSettings();
   loadActiveVideo();
 }
-/* ---------- video attivo (solo i due inclusi: v1 = video.mp4, v2 = video2.mp4) ---------- */
+/* ---------- video attivo (solo i tre inclusi: v1 = video.mp4, v2 = video2.mp4, v3 = video3.mp4) ---------- */
 var currentSrc = '';
 var durations = {};
-function builtinSrc(id){ return id==='v2' ? 'video2.mp4' : 'video.mp4'; }
+function builtinSrc(id){ if(id==='v2') return 'video2.mp4'; if(id==='v3') return 'video3.mp4'; return 'video.mp4'; }
 function setVideoSrc(src){
   if(currentSrc === src) return;
   currentSrc = src;
@@ -308,7 +328,7 @@ function setVideoSrc(src){
 }
 function loadActiveVideo(){
   var id = store.active;
-  if(id!=='v1' && id!=='v2'){ id = 'v1'; store.active = 'v1'; }
+  if(id!=='v1' && id!=='v2' && id!=='v3'){ id = 'v1'; store.active = 'v1'; }
   setVideoSrc(builtinSrc(id));
 }
 function renderFontPick(){
@@ -363,7 +383,9 @@ function goFullscreen(){
    scritta compare a ~19,5 s, mentre la testa di Pietro copre il foglio
    (è davanti al blocchetto a 19-20 s): quando si sposta, la scritta è già
    lì e resta fino alla fine. Video 1, sesta ripresa: foglio 46%/47%,
-   scritta a 10,0 s quando lui indica il foglio. */
+   scritta a 10,0 s quando lui indica il foglio. Video 3, ottava ripresa:
+   foglio 65%/37% (largo 12%), scritta a 18,5 s mentre la maglia nera lo
+   copre. */
 /* Misura con canvas: il vecchio controllo con scrollWidth era sbagliato —
    scrollWidth non scende mai sotto la larghezza del riquadro (19%), mentre
    il limite è l'11,5%, così il ciclo rimpiccioliva il carattere 40 volte
