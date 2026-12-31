@@ -104,7 +104,11 @@ input[type=number]{font-variant-numeric:tabular-nums}
   color:#16162a;
   font-family:'Caveat',cursive;
   font-weight:500;
-  line-height:1.05;
+  /* interlinea 1.7: il carattere «La mia» ha discendenti lunghi (la «g»
+     scende di 540/1000 sotto la riga) e con 1.05 la coda veniva tagliata
+     da overflow:hidden (visto da Pietro il 31/12 su «Domingo»). 1.7 è
+     l'altezza naturale del carattere (ascesa 1114 + discesa 569). */
+  line-height:1.7;
   white-space:pre-wrap;
   word-break:break-word;
   overflow:hidden;
@@ -173,7 +177,7 @@ input[type=number]{font-variant-numeric:tabular-nums}
   <div class="hint">Per tornare qui da Spettacolo: tre tocchi sullo schermo.</div>
   <button class="ghostbtn" id="btnPreview" type="button">Anteprima scritta (controlla la posizione)</button>
 
-  <div class="foot">MindPlay — versione 1.1.5</div>
+  <div class="foot">MindPlay — versione 1.1.6</div>
 </div>
 
 <!-- ============ MODALITÀ SPETTACOLO ============ -->
@@ -187,7 +191,7 @@ input[type=number]{font-variant-numeric:tabular-nums}
 
 <script>
 'use strict';
-/* MindPlay 1.1.5 — la previsione appare scritta sul foglio nel video */
+/* MindPlay 1.1.6 — la previsione appare scritta sul foglio nel video */
 var $ = function(id){ return document.getElementById(id); };
 
 /* ---------- impostazioni salvate sul telefono ---------- */
@@ -433,7 +437,10 @@ function measureFit(box, stageW, stageH){
   while(guard++ < 40){
     var maxLineW = 0;
     for(var i=0;i<linesArr.length;i++){ maxLineW = Math.max(maxLineW, textWidthPx(linesArr[i], size, weight, family)); }
-    var h = linesArr.length * size * 1.1;
+    /* altezza: interlinea 1.7 (come nel CSS di #reveal) così i discendenti
+       lunghi del carattere «La mia» (la «g» scende di 540/1000) ci stanno
+       dentro e non vengono tagliati. */
+    var h = linesArr.length * size * 1.7;
     if(maxLineW <= maxW && h <= maxH) break;
     size *= 0.92;
     if(size < 8) break;
