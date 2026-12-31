@@ -88,11 +88,14 @@ input[type=number]{font-variant-numeric:tabular-nums}
      (store.videos[attivo].posX/posY/time). La posizione la imposta Harry
      per ogni video, misurata sui fotogrammi (Pietro non la tocca più);
      il tempo e la grandezza li regola Pietro dalle impostazioni.
-     Video 1 (sesta ripresa, blocchetto al muro): foglio 46%/47%,
+     Video 1 (ottava ripresa, maglia nera): foglio 65%/37%,
+     scritta a 18,5 s mentre la maglia nera lo copre.
+     Video 2 (sesta ripresa, blocchetto al muro): foglio 46%/47%,
      scritta a 10,0 s quando lui indica il foglio.
-     Video 2 (terza ripresa): foglio 44%/42%, scritta a 19,5 s.
+     Il vecchio Video 2 (terza ripresa, maglia a righe) è stato
+     eliminato nella 1.1.4: ora ci sono solo due video.
      Il muro è fermo, la scritta resta ferma. */
-  left:46%;top:47%;
+  left:65%;top:37%;
   transform:translate(-50%,-50%) rotate(-2deg);
   width:19%;
   max-height:24%;
@@ -167,10 +170,10 @@ input[type=number]{font-variant-numeric:tabular-nums}
   <div class="hint">100 = normale. Più piccola: 80 o 70. Più grande: 120 o 150.</div>
 
   <button class="bigbtn" id="btnPlay" type="button">&#9654;&nbsp; Play</button>
-  <div class="hint">Per tornare qui da Spettacolo: tre tocchi sullo schermo, oppure scorri due dita verso il basso.</div>
+  <div class="hint">Per tornare qui da Spettacolo: tre tocchi sullo schermo.</div>
   <button class="ghostbtn" id="btnPreview" type="button">Anteprima scritta (controlla la posizione)</button>
 
-  <div class="foot">MindPlay — versione 1.1.3</div>
+  <div class="foot">MindPlay — versione 1.1.4</div>
 </div>
 
 <!-- ============ MODALITÀ SPETTACOLO ============ -->
@@ -184,7 +187,7 @@ input[type=number]{font-variant-numeric:tabular-nums}
 
 <script>
 'use strict';
-/* MindPlay 1.1.3 — la previsione appare scritta sul foglio nel video */
+/* MindPlay 1.1.4 — la previsione appare scritta sul foglio nel video */
 var $ = function(id){ return document.getElementById(id); };
 
 /* ---------- impostazioni salvate sul telefono ---------- */
@@ -192,21 +195,20 @@ var $ = function(id){ return document.getElementById(id); };
    'hand' = Caveat, 'print' = Patrick Hand. Il carattere e la previsione
    sono CONDIVISI (uguali per tutti i video).
    Dalla 1.1.0 ogni video ha le SUE impostazioni (tempo, grandezza,
-   posizione): videos.v1 = sesta ripresa (video.mp4), videos.v2 = terza
-   ripresa (video2.mp4), videos.v3 = ottava ripresa (video3.mp4, dalla
-   1.1.2). La posizione la imposta Harry per ogni video
-   (dalla 1.1.1 Pietro non carica più video da solo e non calibra più:
-   i video gli arrivano in chat e li aggiunge Harry).
-   Calibrazioni: SESTA ripresa (1.0.17): blocchetto appeso al muro, lui di
-   fianco col pennarello, indica il foglio a ~10 s. Foglio al 46%/47%.
-   Il muro è fermo, quindi la scritta NON segue niente.
-   TERZA ripresa: blocchetto appeso al muro, lui scrive di spalle (12-20 s),
-   si gira a ~21 s e indica il foglio. Foglio al 44%/42%, scritta a 19,5 s.
-   OTTAVA ripresa (1.1.2): maglia nera, foglio appeso al muro a destra,
-   lui di spalle lo copre mimando di scrivere (14-23 s), si rigira a ~24 s
-   e indica il foglio a ~27 s. Foglio al 65%/37% (largo 12%), scritta a
-   18,5 s mentre la maglia nera lo copre (la scritta nera sulla maglia
-   nera non si vede, e quando si sposta è già lì). */
+   posizione): dalla 1.1.4 sono solo DUE video, videos.v1 = ottava ripresa
+   (video.mp4, maglia nera), videos.v2 = sesta ripresa (video2.mp4).
+   La terza ripresa (maglia a righe, vecchio Video 2) è stata eliminata
+   nella 1.1.4 per scelta di Pietro. La posizione la imposta Harry per
+   ogni video (dalla 1.1.1 Pietro non carica più video da solo e non
+   calibra più: i video gli arrivano in chat e li aggiunge Harry).
+   Calibrazioni: OTTAVA ripresa (1.1.2, ora Video 1): maglia nera, foglio
+   appeso al muro a destra, lui di spalle lo copre mimando di scrivere
+   (14-23 s), si rigira a ~24 s e indica il foglio a ~27 s. Foglio al
+   65%/37% (largo 12%), scritta a 18,5 s mentre la maglia nera lo copre
+   (la scritta nera sulla maglia nera non si vede, e quando si sposta
+   è già lì). SESTA ripresa (1.0.17, ora Video 2): blocchetto appeso al
+   muro, lui di fianco col pennarello, indica il foglio a ~10 s. Foglio
+   al 46%/47%. Il muro è fermo, quindi la scritta NON segue niente. */
 function normVideo(v, def){
   var o = { time:def.time, size:def.size, posX:def.posX, posY:def.posY };
   if(v && typeof v.time==='number' && v.time>=0 && v.time<=60) o.time = v.time;
@@ -216,60 +218,71 @@ function normVideo(v, def){
   return o;
 }
 function cur(){ return store.videos[store.active] || store.videos.v1; }
-var store = { font:'mine', v:10, active:'v1', videos:{
-  v1:{ time:10.0, size:100, posX:46, posY:47 },
-  v2:{ time:19.5, size:100, posX:44, posY:42 },
-  v3:{ time:18.5, size:100, posX:65, posY:37 }
+var store = { font:'mine', v:11, active:'v1', videos:{
+  v1:{ time:18.5, size:100, posX:65, posY:37 },
+  v2:{ time:10.0, size:100, posX:46, posY:47 }
 } };
 try{
-  var saved = JSON.parse(localStorage.getItem('mindplay') || '{}');
+  var rawSaved = localStorage.getItem('mindplay');
+  var saved = JSON.parse(rawSaved || '{}');
   if(saved.font==='print' || saved.font==='hand' || saved.font==='mine') store.font = saved.font;
   var sv = (typeof saved.v === 'number') ? saved.v : 0;
   var migrated = false;
-  if(sv < 9){
-    /* prima della 1.1.0 c'era un solo video (sesta ripresa): i suoi valori
-       (tempo, grandezza, posizione) stanno al livello superiore dello store.
-       Si conservano così come sono — compreso il tempo 0 che Pietro ha
-       impostato lui — e diventano le impostazioni del Video 1. La terza
-       ripresa diventa il Video 2 (foglio 44/42, scritta a 19,5 s, stessa
-       grandezza del Video 1). Le vecchie migrazioni (sv < 2..8) girano
-       prima sui valori vecchi, con la regola "sv < N" (la 1.0.16 aveva
-       trovato il bug del "!==" che riscriveva tutto a ogni apertura). */
-    var t = 10.0, sz = 100, px = 46, py = 47;
-    if(typeof saved.time==='number' && saved.time>=0 && saved.time<=29) t = saved.time;
-    if(typeof saved.size==='number' && saved.size>=30 && saved.size<=200) sz = saved.size;
-    if(typeof saved.posX==='number' && saved.posX>=30 && saved.posX<=70) px = saved.posX;
-    if(typeof saved.posY==='number' && saved.posY>=25 && saved.posY<=75) py = saved.posY;
-    if(sv < 2 && saved.font !== 'print'){ store.font = 'mine'; }
-    if(sv < 3){ px = 44; py = 47; t = 21.0; }
-    if(sv < 4){ t = 22.2; }
-    if(sv < 5){ px = 44; py = 42; t = 19.5; }
-    if(sv < 6){ px = 50; py = 64; t = 21.0; }
-    if(sv < 7){ px = 50; py = 64; t = 21.0; }
-    if(sv < 8){ px = 46; py = 47; t = 10.0; }
-    store.videos.v1 = { time:t, size:sz, posX:px, posY:py };
-    store.videos.v2 = { time:19.5, size:sz, posX:44, posY:42 };
-    store.videos.v3 = { time:18.5, size:sz, posX:65, posY:37 };
-    store.active = 'v1';
+  if(sv < 11 && rawSaved){
+    /* migrazione v:11 (1.1.4): riordino dei video e cancellazione della
+       terza ripresa (maglia a righe, vecchio Video 2). Segue il CONTENUTO,
+       non il numero: nuovo Video 1 = vecchia v3 (ottava ripresa, maglia
+       nera), nuovo Video 2 = vecchia v1 (sesta ripresa, con tempo 0 e
+       grandezza 80 che Pietro ha impostato lui). La vecchia v2 (terza
+       ripresa) si butta. L'attivo segue il contenuto: v3 → v1, v1 → v2,
+       v2 (cancellato) → v1. Gira una sola volta (regola "sv < 11").
+       Installazione nuova (niente salvato): i default sono già quelli
+       giusti (v1 ottava, v2 sesta, attivo v1), niente da migrare. */
+    var oldV1 = null, oldV3 = null, oldActive = 'v1';
+    if(sv < 9){
+      /* prima della 1.1.0 c'era un solo video (sesta ripresa): i suoi valori
+         (tempo, grandezza, posizione) stanno al livello superiore dello
+         store. Si ricostruiscono con le vecchie regole (sv < 2..8) e
+         diventano il nuovo Video 2. La 1.0.16 aveva trovato il bug del
+         "!==" che riscriveva tutto a ogni apertura: regola "sv < N". */
+      var t = 10.0, sz = 100, px = 46, py = 47;
+      if(typeof saved.time==='number' && saved.time>=0 && saved.time<=29) t = saved.time;
+      if(typeof saved.size==='number' && saved.size>=30 && saved.size<=200) sz = saved.size;
+      if(typeof saved.posX==='number' && saved.posX>=30 && saved.posX<=70) px = saved.posX;
+      if(typeof saved.posY==='number' && saved.posY>=25 && saved.posY<=75) py = saved.posY;
+      if(sv < 2 && saved.font !== 'print'){ store.font = 'mine'; }
+      if(sv < 3){ px = 44; py = 47; t = 21.0; }
+      if(sv < 4){ t = 22.2; }
+      if(sv < 5){ px = 44; py = 42; t = 19.5; }
+      if(sv < 6){ px = 50; py = 64; t = 21.0; }
+      if(sv < 7){ px = 50; py = 64; t = 21.0; }
+      if(sv < 8){ px = 46; py = 47; t = 10.0; }
+      oldV1 = { time:t, size:sz, posX:px, posY:py };
+      oldActive = 'v1';
+    } else {
+      /* dalla 1.1.0: impostazioni per video */
+      if(saved.videos){
+        if(saved.videos.v1) oldV1 = normVideo(saved.videos.v1, { time:10.0, size:100, posX:46, posY:47 });
+        if(saved.videos.v3) oldV3 = normVideo(saved.videos.v3, { time:18.5, size:100, posX:65, posY:37 });
+      }
+      if(saved.active) oldActive = saved.active;
+    }
+    /* riordino per contenuto */
+    store.videos.v1 = oldV3 || { time:18.5, size:100, posX:65, posY:37 };
+    store.videos.v2 = oldV1 || { time:10.0, size:100, posX:46, posY:47 };
+    delete store.videos.v3;
+    if(oldActive === 'v3') store.active = 'v1';
+    else if(oldActive === 'v1') store.active = 'v2';
+    else store.active = 'v1';
+    store.v = 11;
     migrated = true;
-  } else {
-    /* dalla 1.1.0: impostazioni per video */
+  } else if(sv >= 11){
+    /* dalla 1.1.4: solo due video, impostazioni per video */
     if(saved.videos){
       if(saved.videos.v1) store.videos.v1 = normVideo(saved.videos.v1, store.videos.v1);
       if(saved.videos.v2) store.videos.v2 = normVideo(saved.videos.v2, store.videos.v2);
-      if(saved.videos.v3) store.videos.v3 = normVideo(saved.videos.v3, store.videos.v3);
     }
     if(saved.active && store.videos[saved.active]) store.active = saved.active;
-    if(sv < 10){
-      /* migrazione v:10 (1.1.2): aggiunge il Video 3 (ottava ripresa) senza
-         toccare v1 e v2 e senza cambiare il video attivo. La grandezza del
-         Video 3 è quella del Video 1 (quella che Pietro ha impostato lui).
-         Gira una sola volta (regola "sv < 10"). */
-      if(!saved.videos || !saved.videos.v3){
-        store.videos.v3 = { time:18.5, size:store.videos.v1.size, posX:65, posY:37 };
-      }
-      migrated = true;
-    }
   }
   if(migrated){ try{ localStorage.setItem('mindplay', JSON.stringify(store)); }catch(e){} }
 }catch(e){}
@@ -294,13 +307,12 @@ function renderSettings(){
 function videoName(id){
   if(id==='v1') return 'Video 1';
   if(id==='v2') return 'Video 2';
-  if(id==='v3') return 'Video 3';
   return id;
 }
 function renderVideoPick(){
   var box = $('videoPick');
   box.innerHTML = '';
-  ['v1', 'v2', 'v3'].forEach(function(id){
+  ['v1', 'v2'].forEach(function(id){
     if(!store.videos[id]) return;
     var b = document.createElement('button');
     b.type = 'button';
@@ -317,10 +329,10 @@ function selectVideo(id){
   renderSettings();
   loadActiveVideo();
 }
-/* ---------- video attivo (solo i tre inclusi: v1 = video.mp4, v2 = video2.mp4, v3 = video3.mp4) ---------- */
+/* ---------- video attivo (solo i due inclusi: v1 = video.mp4, v2 = video2.mp4) ---------- */
 var currentSrc = '';
 var durations = {};
-function builtinSrc(id){ if(id==='v2') return 'video2.mp4'; if(id==='v3') return 'video3.mp4'; return 'video.mp4'; }
+function builtinSrc(id){ if(id==='v2') return 'video2.mp4'; return 'video.mp4'; }
 function setVideoSrc(src){
   if(currentSrc === src) return;
   currentSrc = src;
@@ -329,7 +341,7 @@ function setVideoSrc(src){
 }
 function loadActiveVideo(){
   var id = store.active;
-  if(id!=='v1' && id!=='v2' && id!=='v3'){ id = 'v1'; store.active = 'v1'; }
+  if(id!=='v1' && id!=='v2'){ id = 'v1'; store.active = 'v1'; }
   setVideoSrc(builtinSrc(id));
 }
 function renderFontPick(){
@@ -379,14 +391,13 @@ function goFullscreen(){
 
 /* ---------- la scritta sul foglio ---------- */
 /* Posizioni misurate sui fotogrammi (dalla 1.1.0 sono impostazioni per
-   video, in store.videos): Video 2, terza ripresa — foglio appeso al muro,
-   fermo e di fronte alla camera, centro ~44%/42%, inclinazione 0°; la
-   scritta compare a ~19,5 s, mentre la testa di Pietro copre il foglio
-   (è davanti al blocchetto a 19-20 s): quando si sposta, la scritta è già
-   lì e resta fino alla fine. Video 1, sesta ripresa: foglio 46%/47%,
-   scritta a 10,0 s quando lui indica il foglio. Video 3, ottava ripresa:
-   foglio 65%/37% (largo 12%), scritta a 18,5 s mentre la maglia nera lo
-   copre. */
+   video, in store.videos): Video 1, ottava ripresa (maglia nera) — foglio
+   appeso al muro a destra, centro ~65%/37%, largo 12%; la scritta compare
+   a ~18,5 s, mentre la maglia nera copre il foglio: quando si sposta, la
+   scritta è già lì e resta fino alla fine. Video 2, sesta ripresa —
+   foglio 46%/47%, scritta a 10,0 s quando lui indica il foglio. La terza
+   ripresa (maglia a righe, vecchio Video 2, foglio 44%/42%, scritta a
+   19,5 s) è stata eliminata nella 1.1.4. */
 /* Misura con canvas: il vecchio controllo con scrollWidth era sbagliato —
    scrollWidth non scende mai sotto la larghezza del riquadro (19%), mentre
    il limite è l'11,5%, così il ciclo rimpiccioliva il carattere 40 volte
@@ -591,13 +602,12 @@ $('btnPreview').onclick = function(){
   startShow(Math.max(0, cur().time - 1));
 };
 
-/* ---------- uscita da Spettacolo: tre tocchi o due dita giù ----------
+/* ---------- uscita da Spettacolo: solo tre tocchi ----------
    Tre tocchi (entro 1,5 s) tornano alla schermata principale.
    Finestra allargata da 0,9 s a 1,5 s (1.1.3): Pietro li faceva troppo
-   lenti e non si attivava. In più, scorrere DUE DITA verso il basso
-   (anche sulla parte vuota in alto, dove non c'è il video) torna
-   indietro da solo. Niente comandi visibili in Spettacolo: lo
-   spettatore non deve vedere come si esce. */
+   lenti e non si attivava. Pietro ha chiesto SOLO questo gesto
+   (niente swipe di due dita, tolto nella 1.1.4). Niente comandi
+   visibili in Spettacolo: lo spettatore non deve vedere come si esce. */
 var taps = [];
 $('show').addEventListener('pointerdown', function(){
   var now = Date.now();
@@ -605,22 +615,6 @@ $('show').addEventListener('pointerdown', function(){
   taps.push(now);
   if(taps.length >= 3){ taps = []; endShow(); }
 });
-var swipeY = null;
-$('show').addEventListener('touchstart', function(e){
-  if(e.touches.length === 2){
-    var t = e.target;
-    if(t === $('seek') || t === $('playPause')){ swipeY = null; return; }
-    swipeY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
-  } else {
-    swipeY = null;
-  }
-}, { passive:true });
-$('show').addEventListener('touchmove', function(e){
-  if(swipeY === null || e.touches.length !== 2) return;
-  var y = (e.touches[0].clientY + e.touches[1].clientY) / 2;
-  if(y - swipeY > 60){ swipeY = null; endShow(); }
-}, { passive:true });
-$('show').addEventListener('touchend', function(){ swipeY = null; });
 window.addEventListener('resize', function(){
   if($('show').classList.contains('active')) fitReveal();
 });
