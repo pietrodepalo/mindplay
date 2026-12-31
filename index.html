@@ -177,7 +177,7 @@ input[type=number]{font-variant-numeric:tabular-nums}
   <div class="hint">Per tornare qui da Spettacolo: tre tocchi sullo schermo.</div>
   <button class="ghostbtn" id="btnPreview" type="button">Anteprima scritta (controlla la posizione)</button>
 
-  <div class="foot">MindPlay — versione 1.1.8</div>
+  <div class="foot">MindPlay — versione 1.1.9</div>
 </div>
 
 <!-- ============ MODALITÀ SPETTACOLO ============ -->
@@ -191,7 +191,7 @@ input[type=number]{font-variant-numeric:tabular-nums}
 
 <script>
 'use strict';
-/* MindPlay 1.1.8 — la previsione appare scritta sul foglio nel video */
+/* MindPlay 1.1.9 — la previsione appare scritta sul foglio nel video */
 var $ = function(id){ return document.getElementById(id); };
 
 /* ---------- impostazioni salvate sul telefono ---------- */
@@ -216,17 +216,18 @@ var $ = function(id){ return document.getElementById(id); };
    muro, lui di fianco col pennarello, indica il foglio a ~10 s. Foglio
    al 46%/47%. Il muro è fermo, quindi la scritta NON segue niente. */
 function normVideo(v, def){
-  var o = { time:def.time, size:def.size, posX:def.posX, posY:def.posY };
+  var o = { time:def.time, size:def.size, posX:def.posX, posY:def.posY, color:def.color };
   if(v && typeof v.time==='number' && v.time>=0 && v.time<=60) o.time = v.time;
   if(v && typeof v.size==='number' && v.size>=30 && v.size<=200) o.size = v.size;
   if(v && typeof v.posX==='number' && v.posX>=30 && v.posX<=70) o.posX = v.posX;
   if(v && typeof v.posY==='number' && v.posY>=25 && v.posY<=75) o.posY = v.posY;
+  if(v && typeof v.color==='string' && /^#[0-9a-fA-F]{6}$/.test(v.color)) o.color = v.color;
   return o;
 }
 function cur(){ return store.videos[store.active] || store.videos.v1; }
-var store = { font:'mine', v:12, active:'v1', videos:{
-  v1:{ time:18.5, size:100, posX:66, posY:34 },
-  v2:{ time:18.5, size:100, posX:65, posY:37 }
+var store = { font:'mine', v:13, active:'v1', videos:{
+  v1:{ time:18.5, size:100, posX:66, posY:34, color:'#23222a' },
+  v2:{ time:18.5, size:100, posX:65, posY:37, color:'#16162a' }
 } };
 try{
   var rawSaved = localStorage.getItem('mindplay');
@@ -310,6 +311,18 @@ try{
     store.v = 12;
     migrated = true;
   }
+  if(sv < 13 && rawSaved){
+    /* migrazione v:13 (1.1.9): la scritta ha un colore per video. Il
+       Video 1 (papillon) diventa blu scuro come il giacchino (#23222a,
+       misurato sui fotogrammi dove copre il foglio) così non si vede
+       sopra il giacchino quando compare; il Video 2 (ottava, maglia
+       nera) tiene il colore di prima (#16162a). Installazione nuova:
+       i default sono già quelli giusti. */
+    store.videos.v1.color = '#23222a';
+    store.videos.v2.color = '#16162a';
+    store.v = 13;
+    migrated = true;
+  }
   if(migrated){ try{ localStorage.setItem('mindplay', JSON.stringify(store)); }catch(e){} }
 }catch(e){}
 function saveStore(){
@@ -322,6 +335,11 @@ function applyRevealPos(){
   var c = cur();
   $('reveal').style.left = c.posX + '%';
   $('reveal').style.top = c.posY + '%';
+  /* il colore della scritta è quello del video attivo: sul Video 1
+     (papillon) è il blu scuro del giacchino (#23222a) così, quando
+     compare mentre copre il foglio, non si vede sopra il giacchino;
+     sul Video 2 (maglia nera) è il nero di prima (#16162a). */
+  $('reveal').style.color = c.color || '#16162a';
 }
 function renderSettings(){
   var c = cur();
